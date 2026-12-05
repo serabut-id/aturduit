@@ -7,6 +7,7 @@
     <header class="ad-header">
       <div class="ad-brand"><div><h1>AturDuit <span>Keluarga</span></h1></div></div>
       <div class="ad-header-actions">
+        <button id="ad-google-login" type="button" hidden>Masuk dengan Google</button>
         <button id="ad-refresh" type="button" lang="en">Refresh</button>
         <details id="ad-profile" hidden>
           <summary aria-label="Profile" lang="en"><span id="ad-profile-initial" aria-hidden="true"></span></summary>
@@ -873,6 +874,75 @@ body {margin:0;background:#fff;padding-bottom:calc(76px + env(safe-area-inset-bo
     month.value = months.has(period) ? period : current;
     render();
   }
+  const cloudConfig = document.getElementById('ad-google-config');
+  const googleConfig = cloudConfig ? JSON.parse(cloudConfig.textContent) : null;
+  let googleToken;
+  function rpc(method, args) {
+    if (!googleConfig) {
+      return new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args);
+      });
+    }
+    return runAppsScript(method, args);
+  }
+  async function runAppsScript(method, args) {
+    if (!googleToken) throw new Error('Masuk dengan akun Google yang diberi akses.');
+    const response = await fetch(
+      `https://script.googleapis.com/v1/scripts/${googleConfig.deploymentId}:run`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${googleToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ function: method, parameters: args })
+      }
+    );
+    if (response.status === 401) {
+      googleToken = undefined;
+      get('google-login').hidden = false;
+      throw new Error('Sesi Google berakhir. Masuk kembali lalu ulangi tindakan.');
+    }
+    const result = await response.json();
+    if (!response.ok || result.error) {
+      throw new Error(result.error?.details?.[0]?.errorMessage || 'Google menolak permintaan. Periksa akses akun dan coba lagi.');
+    }
+    if (!result.done || !result.response?.result) throw new Error('Apps Script tidak mengembalikan data.');
+    return result.response.result;
+  }
+  function startGoogleLogin() {
+    const login = get('google-login');
+    const message = get('locked-message');
+    role = 'disabled';
+    show('locked');
+    get('refresh').hidden = true;
+    if (!googleConfig.clientId || !googleConfig.deploymentId) {
+      message.textContent = 'Login Google belum dikonfigurasi untuk alamat ini.';
+      return;
+    }
+    message.textContent = 'Masuk dengan akun Google yang diberi akses.';
+    login.hidden = false;
+    login.addEventListener('click', () => {
+      if (!window.google?.accounts?.oauth2) {
+        message.textContent = 'Login Google belum termuat. Coba lagi.';
+        return;
+      }
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: googleConfig.clientId,
+        scope: 'https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/spreadsheets',
+        callback: response => {
+          if (!response.access_token || !google.accounts.oauth2.hasGrantedAllScopes(
+            response, 'https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/spreadsheets'
+          )) {
+            message.textContent = 'Berikan izin Google yang diminta untuk membuka AturDuit.';
+            return;
+          }
+          googleToken = response.access_token;
+          get('refresh').hidden = false;
+          load('');
+        },
+        error_callback: () => { message.textContent = 'Login Google gagal dibuka. Coba lagi.'; }
+      });
+      client.requestAccessToken({ prompt: 'select_account' });
+    });
+  }
   function remote(method, args, onSuccess, button) {
     if (busy) return;
     busy = true;
@@ -893,10 +963,10 @@ body {margin:0;background:#fff;padding-bottom:calc(76px + env(safe-area-inset-bo
         button.textContent = buttonLabel;
       }
     }
-    const runner = google.script.run.withSuccessHandler(state => {
+    rpc(method, args).then(state => {
       finish();
       onSuccess(state);
-    }).withFailureHandler(error => {
+    }, error => {
       finish();
       if (method === 'loadAturDuit') {
         role = 'disabled';
@@ -907,7 +977,6 @@ body {margin:0;background:#fff;padding-bottom:calc(76px + env(safe-area-inset-bo
         button?.focus();
       }
     });
-    runner[method](...args);
   }
   function save(action,payload,callback,period = month.value) {
     const target = {transaction:form,plan:planForm,budget:budgetForm,option:optionForm,user:userForm}[action];
@@ -1066,7 +1135,8 @@ body {margin:0;background:#fff;padding-bottom:calc(76px + env(safe-area-inset-bo
   });
   get('content').hidden = true;
   root.querySelector('nav').hidden = true;
-  load('');
+  if (googleConfig) startGoogleLogin();
+  else load('');
 })();
 </script>
 <script>

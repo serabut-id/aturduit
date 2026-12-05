@@ -5,3 +5,5 @@
 /outputs/
 /assets/
 .DS_Store
+/dist/
+/.wrangler/

@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><base target="_top"></head>
+<body>
+<div>
+  <article id="aturduit-preview" aria-label="AturDuit Keluarga">
+    <header class="ad-header">
+      <div class="ad-brand"><div><h1>AturDuit <span>Keluarga</span></h1></div></div>
+      <div class="ad-header-actions">
+        <button id="ad-refresh" type="button" lang="en">Refresh</button>
+        <details id="ad-profile" hidden>
+          <summary aria-label="Profile" lang="en"><span id="ad-profile-initial" aria-hidden="true"></span></summary>
+          <div class="ad-profile-info">
+            <p>Akun Google aktif</p>
+            <strong id="ad-profile-email"></strong>
+            <span id="ad-profile-role" class="ad-muted"></span>
+          </div>
+        </details>
+      </div>
+    </header>
+    <section id="ad-locked" hidden><h2>Akses tidak tersedia</h2><p id="ad-locked-message">Hubungi pemilik untuk membuka akses.</p></section>
+    <section id="ad-content">
+      <div class="ad-period">
+        <label for="ad-month">Bulan</label>
+        <select id="ad-month"></select>
+      </div>
+      <section id="ad-summary">
+        <div class="ad-balance"><p>Sisa setelah tabungan</p><strong id="ad-balance"></strong><dl class="ad-totals" id="ad-totals"></dl></div>
+        <button class="ad-primary ad-quick" type="button" data-add><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add Transaction</button>
+        <section class="ad-bills">
+          <div class="ad-heading-row"><h2>Tagihan &amp; rencana</h2><button type="button" id="ad-overview-plans">View Plans</button></div>
+          <dl class="ad-plan-totals" id="ad-plan-totals"></dl>
+          <ul id="ad-overview-bills"></ul>
+        </section>
+        <h2>Pengeluaran per kategori</h2>
+        <ul id="ad-categories"></ul>
+      </section>
+      <section id="ad-history" hidden>
+        <div class="ad-heading-row"><h2>Transaksi bulan ini</h2><button type="button" data-add>Add Transaction</button></div>
+        <ul id="ad-rows"></ul>
+      </section>
+      <section id="ad-budget" hidden>
+        <div class="ad-type ad-budget-tabs" role="group" aria-label="Menu anggaran">
+          <button type="button" data-budget-tab="limits" aria-pressed="true">Spending Limits</button>
+          <button type="button" data-budget-tab="plans" aria-pressed="false">Bills &amp; Plans</button>
+        </div>
+        <section id="ad-limits">
+        <h2>Batas per kategori</h2>
+        <form id="ad-budget-form">
+          <label>Kategori pengeluaran<select id="ad-budget-category" required></select></label>
+          <label>Batas bulanan (Rp)<input id="ad-budget-amount" type="text" inputmode="numeric" placeholder="0" required></label>
+          <button class="ad-primary" type="submit">Save Limit</button>
+        </form>
+        <ul id="ad-budget-list"></ul>
+        </section>
+        <section id="ad-plans" hidden>
+          <div class="ad-heading-row"><h2>Tagihan &amp; rencana</h2><button type="button" id="ad-plan-add">Add Plan</button></div>
+          <form id="ad-plan-form" hidden>
+            <label>Nama<input id="ad-plan-name" maxlength="60" placeholder="Contoh: SPP" required></label>
+            <label>Kategori<select id="ad-plan-category" required></select></label>
+            <label>Nominal (Rp)<input id="ad-plan-amount" inputmode="numeric" placeholder="0" required></label>
+            <label>Jatuh tempo<input id="ad-plan-date" type="date" required></label>
+            <label class="ad-repeat"><input id="ad-plan-monthly" type="checkbox" aria-describedby="ad-repeat-note"><span>Ulangi setiap bulan</span></label>
+            <p id="ad-repeat-note" class="ad-muted" hidden></p>
+            <button class="ad-primary" type="submit">Save Plan</button>
+            <button type="button" id="ad-plan-cancel">Cancel</button>
+          </form>
+          <ul id="ad-plan-list"></ul>
+        </section>
+      </section>
+    </section>
+    <form id="ad-form" hidden>
+      <h2 id="ad-form-title">Tambah transaksi</h2>
+      <div class="ad-type ad-transaction-type" role="group" aria-label="Jenis transaksi">
+        <button type="button" data-kind="Expense">Pengeluaran</button>
+        <button type="button" data-kind="Income">Pemasukan</button>
+        <button type="button" data-kind="Savings">Tabungan</button>
+      </div>
+      <input type="hidden" name="kind" value="Expense">
+      <label class="ad-amount">Nominal (Rp)<input name="amount" type="text" inputmode="numeric" placeholder="0" required></label>
+      <fieldset class="ad-category-picker" aria-describedby="ad-category-hint">
+        <legend id="ad-label">Kategori</legend>
+        <div id="ad-category-cards"></div>
+        <p id="ad-category-hint" class="ad-muted" hidden></p>
+      </fieldset>
+      <input type="hidden" name="category">
+      <label id="ad-linked-plan" hidden>Tagihan terkait<select name="plan"></select></label>
+      <div class="ad-fields">
+        <label>Tanggal<input name="date" type="date" required></label>
+      </div>
+      <label>Catatan <small>(opsional)</small><input name="note" maxlength="100" placeholder="Contoh: SPP Desember"></label>
+      <button class="ad-primary" type="submit">Save Transaction</button>
+      <button id="ad-cancel" type="button">Cancel</button>
+    </form>
+    <section id="ad-settings" hidden>
+      <h2>Settings</h2>
+      <div id="ad-setting-menu">
+        <button type="button" data-group="Income"><span>Income Sources</span><span aria-hidden="true">›</span></button>
+        <button type="button" data-group="Expense"><span>Expense Categories</span><span aria-hidden="true">›</span></button>
+        <button type="button" data-group="Savings"><span>Savings Categories</span><span aria-hidden="true">›</span></button>
+        <button type="button" id="ad-access-open"><span>User Access</span><span aria-hidden="true">›</span></button>
+      </div>
+      <section id="ad-shortcuts" aria-labelledby="ad-shortcut-title">
+        <h2 id="ad-shortcut-title">Pintasan aplikasi</h2>
+        <details><summary>Add App Shortcut</summary>
+          <div class="ad-platforms" role="group" aria-label="Perangkat">
+            <button type="button" data-platform="iphone" aria-pressed="true">iPhone</button>
+            <button type="button" data-platform="android" aria-pressed="false">Android</button>
+            <button type="button" data-platform="mac" aria-pressed="false">Mac</button>
+          </div>
+          <p id="ad-shortcut-steps" aria-live="polite">Di Safari, buka AturDuit, pilih Bagikan → Tambah ke Layar Utama, lalu aktifkan Buka sebagai App Web.</p>
+        </details>
+      </section>
+      <div id="ad-setting-detail" hidden>
+        <div class="ad-subpage-title">
+          <button type="button" id="ad-setting-back" aria-label="Back to Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+          <h2 id="ad-group-title"></h2>
+        </div>
+        <form id="ad-option-form">
+          <label><span id="ad-option-label">Nama</span><input id="ad-option" maxlength="45" required></label>
+          <button id="ad-option-save" class="ad-primary" type="submit">Add</button>
+          <button id="ad-option-cancel" type="button" hidden>Cancel</button>
+        </form>
+        <ul id="ad-option-list"></ul>
+      </div>
+      <section id="ad-access" hidden>
+        <div class="ad-subpage-title">
+          <button type="button" id="ad-access-back" aria-label="Back to Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+          <h2>Akses pengguna</h2>
+        </div>
+        <p class="ad-muted">Atur akses tiap akun Google.</p>
+        <ul id="ad-users"></ul>
+        <form id="ad-user-form" hidden>
+          <h3 id="ad-user-title">Tambah pengguna</h3>
+          <label>Email Google<input id="ad-user-email" type="email" maxlength="100" placeholder="nama@gmail.com" required></label>
+          <label>Peran
+            <select id="ad-user-role">
+              <option value="editor">Editor</option>
+              <option value="viewer">Lihat saja</option>
+              <option value="disabled">Nonaktif</option>
+            </select>
+          </label>
+          <p id="ad-role-description" class="ad-muted"></p>
+          <div class="ad-user-actions"><button id="ad-user-cancel" type="button">Cancel</button><button class="ad-primary" type="submit">Save Access</button></div>
+        </form>
+        <button class="ad-primary" type="button" id="ad-user-add">Add User</button>
+      </section>
+    </section>
+    <p id="ad-status" role="status"></p>
+    <nav aria-label="Menu utama">
+      <button type="button" data-view="summary" aria-pressed="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg>Overview</button>
+      <button type="button" data-view="history" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Activity</button>
+      <button type="button" data-view="budget" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M21 9h-5a3 3 0 0 0 0 6h5m-5-3h.01"/></svg>Budget</button>
+      <button type="button" data-view="settings" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="white"/><circle cx="15" cy="17" r="2.5" fill="white"/></svg>Settings</button>
+    </nav>
+  </article>
+</div>
+<style>
+html {
+  color-scheme:only light;
+  scroll-padding-top:calc(86px + env(safe-area-inset-top));
+  scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom));
+}
+body {margin:0;background:#fff;padding-bottom:calc(76px + env(safe-area-inset-bottom));}
+#aturduit-preview {
+  color-scheme: only light;
+  --white:#fff; --ink:#17271d; --muted:#52635a; --green:#087743;
+  --mint:#edf8f0; --edge:#dee9e1; --red:#a1342a; --amber:#754d08;
+  background:var(--white); color:var(--ink); max-width:460px; margin:0 auto;
+  border:1px solid var(--edge); border-radius:24px;
+  font:400 1rem/1.45 system-ui,-apple-system,sans-serif;
+}
+#aturduit-preview *,#aturduit-preview *::before,#aturduit-preview *::after {box-sizing:border-box}
+#aturduit-preview [hidden] {display:none!important}
+#aturduit-preview :is(h1,h2,h3,p,ul,dl,dd) {margin:0}
+#aturduit-preview h2 {font-size:1rem; font-weight:670; letter-spacing:-.02em}
+#aturduit-preview h3 {font-size:.94rem}
+#aturduit-preview :is(button,input,select,summary) {font:inherit; color:inherit; min-height:48px}
+#aturduit-preview :is(button,input,select) {border:1px solid var(--edge); border-radius:11px; background:var(--white); padding:8px 12px}
+#aturduit-preview button {font-size:.875rem; font-weight:650; overflow-wrap:anywhere}
+#aturduit-preview button:active,#aturduit-preview summary:active {opacity:.75}
+#aturduit-preview :focus-visible {outline:2px solid var(--green); outline-offset:3px}
+#aturduit-preview :is(input,select) {max-width:100%; min-width:0; width:100%}
+#aturduit-preview select {
+  -webkit-appearance:none;
+  appearance:none;
+  padding-inline-end:40px;
+  text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2352635a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 14px center;
+  background-size:16px 16px;
+}
+@media (forced-colors:active) {
+  #aturduit-preview select {appearance:auto;background-image:none;padding-inline-end:12px}
+}
+#aturduit-preview .ad-header {
+  position:sticky;top:0;z-index:2;background:var(--white);
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:calc(16px + env(safe-area-inset-top)) 18px 13px; border-bottom:1px solid var(--edge);
+  border-radius:23px 23px 0 0;
+}
+#aturduit-preview .ad-header-actions {display:flex;align-items:center;gap:7px}
+#aturduit-preview #ad-profile {position:relative}
+#aturduit-preview #ad-profile summary {
+  list-style:none;display:grid;place-items:center;width:48px;border-radius:50%;
+  background:var(--mint);color:var(--green);font-weight:700;
+}
+#aturduit-preview #ad-profile summary::-webkit-details-marker {display:none}
+#aturduit-preview .ad-profile-info {
+  position:absolute;inset-inline-end:0;top:calc(100% + 8px);width:min(252px,calc(100vw - 32px));
+  padding:12px;border:1px solid var(--edge);border-radius:12px;background:var(--white);
+  box-shadow:0 8px 22px rgb(23 39 29 / 12%);overflow-wrap:anywhere;
+}
+#aturduit-preview .ad-profile-info p {font-size:.76rem;color:var(--muted)}
+#aturduit-preview .ad-profile-info strong {display:block;margin:3px 0;font-size:.88rem}
+#aturduit-preview .ad-brand h1 {font-size:1.34rem; letter-spacing:-.045em; line-height:1.12; color:var(--green)}
+#aturduit-preview .ad-brand h1 span {color:var(--ink); display:block; font-size:.8rem; letter-spacing:0; margin-top:3px}
+#aturduit-preview .ad-example,#aturduit-preview .ad-muted {color:var(--muted); font-size:.8rem}
+#aturduit-preview > :is(section,form) {padding:14px 18px}
+#aturduit-preview .ad-period {display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; font-size:.88rem}
+#aturduit-preview .ad-period select {width:auto; max-width:75%; border-radius:12px}
+#aturduit-preview .ad-balance {background:var(--mint); padding:15px; border-radius:17px}
+#aturduit-preview .ad-balance p {font-size:.85rem;color:var(--muted)}
+#aturduit-preview .ad-balance strong {display:block; font-size:clamp(1.5rem,5vw,2rem); color:var(--green); letter-spacing:-.04em; overflow-wrap:anywhere}
+#aturduit-preview :is(.ad-totals,.ad-plan-totals) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#aturduit-preview .ad-totals {margin-top:10px;padding-top:9px;border-top:1px solid #c9dfce}
+#aturduit-preview .ad-plan-totals {padding:9px 10px;background:#f5f8f6;border-radius:10px}
+#aturduit-preview dt {color:var(--muted);font-size:.74rem}
+#aturduit-preview dd {font-size:.82rem;font-weight:670;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#aturduit-preview .ad-primary {background:var(--green);color:var(--white);border-color:var(--green);width:100%}
+#aturduit-preview .ad-quick {display:flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;margin:12px 0 14px}
+#aturduit-preview .ad-heading-row {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#aturduit-preview #ad-overview-plans {border:0;color:var(--green);padding-inline:3px}
+#aturduit-preview .ad-bills {margin-bottom:15px}
+#aturduit-preview ul {padding:0;list-style:none}
+#aturduit-preview li {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--edge);font-size:.87rem}
+#aturduit-preview li > span {min-width:0;overflow-wrap:anywhere}
+#aturduit-preview small {display:block;color:var(--muted);font-size:.75rem}
+#aturduit-preview li b {text-align:right;font-variant-numeric:tabular-nums}
+#aturduit-preview :is(.ad-row-end,.ad-user-actions) {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px}
+#aturduit-preview .ad-user-actions .ad-primary {width:auto}
+#aturduit-preview .ad-bill-state {display:inline-block;padding:3px 8px;border-radius:8px;font-weight:650}
+#aturduit-preview .ad-bill-state[data-status=paid] {color:var(--green);background:#edf8f0}
+#aturduit-preview .ad-bill-state[data-status=unpaid] {color:var(--red);background:#fff1ef}
+#aturduit-preview .ad-bill-state[data-status=partial] {color:var(--amber);background:#fff5dd}
+#aturduit-preview .ad-bill-timing {margin-top:3px;text-align:right}
+#aturduit-preview .ad-bill-timing[data-warn=true] {color:var(--red)}
+#aturduit-preview .ad-plan-totals [data-status=paid] dd,#aturduit-preview .ad-budget-state {color:var(--green)}
+#aturduit-preview .ad-plan-totals [data-status=unpaid] dd,#aturduit-preview .ad-budget-state[data-status=over] {color:var(--red)}
+#aturduit-preview .ad-budget-state[data-status=near] {color:var(--amber)}
+#aturduit-preview .ad-budget-row {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#aturduit-preview #ad-budget-list li {display:block}
+#aturduit-preview .ad-budget-track {height:5px;background:var(--mint);border-radius:999px;overflow:hidden;margin-top:5px}
+#aturduit-preview .ad-budget-track span {display:block;height:100%;background:var(--green)}
+#aturduit-preview form {display:grid;gap:9px}
+#aturduit-preview section form {margin:9px 0}
+#aturduit-preview form label {display:block;font-size:.86rem;min-width:0}
+#aturduit-preview form :is(input,select) {display:block;margin-top:4px}
+#aturduit-preview form .ad-repeat {display:flex;align-items:center;gap:10px;min-height:48px}
+#aturduit-preview .ad-repeat input {width:18px;height:18px;min-height:0;margin:0;accent-color:var(--green)}
+#aturduit-preview button[aria-busy=true] {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#aturduit-preview button[aria-busy=true]::before {
+  content:"";width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:ad-save-spin .7s linear infinite;
+}
+@keyframes ad-save-spin {to {transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce) {
+  #aturduit-preview button[aria-busy=true]::before {animation:none}
+}
+#aturduit-preview .ad-amount input {font-size:1.5rem;font-weight:650}
+#aturduit-preview :is(.ad-type,.ad-platforms) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#aturduit-preview .ad-budget-tabs {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+#aturduit-preview :is(.ad-type,.ad-platforms) button {padding:4px;font-size:.77rem}
+#aturduit-preview button[aria-pressed=true] {color:var(--green);background:var(--mint);border-color:#b9d8c2}
+#aturduit-preview .ad-transaction-type {background:#f3f7f4;border-radius:14px;padding:4px}
+#aturduit-preview .ad-transaction-type button {border-color:transparent;background:transparent;border-radius:10px}
+#aturduit-preview .ad-transaction-type button[aria-pressed=true] {background:var(--white);border-color:#b9d8c2}
+#aturduit-preview .ad-category-picker {border:0;min-inline-size:0;padding:0;margin:0}
+#aturduit-preview .ad-category-picker legend {padding:0;margin-bottom:5px;font-size:.86rem}
+#aturduit-preview #ad-category-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#aturduit-preview .ad-category-card {position:relative}
+#aturduit-preview .ad-category-card input {position:absolute;width:1px;height:1px;min-height:0;margin:0;opacity:0}
+#aturduit-preview .ad-category-card span {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:48px;
+  border:1px solid var(--edge);border-radius:11px;padding:7px 9px;
+  overflow-wrap:anywhere;font-size:.8rem;font-weight:580;
+}
+#aturduit-preview .ad-category-card span::after {
+  content:"";flex:none;width:14px;height:14px;border:1px solid #879c8e;border-radius:50%;
+}
+#aturduit-preview .ad-category-card input:checked + span {background:var(--mint);border-color:var(--green);color:var(--green)}
+#aturduit-preview .ad-category-card input:checked + span::after {
+  content:"✓";display:grid;place-items:center;color:var(--white);background:var(--green);
+  border-color:var(--green);font-size:10px;line-height:1;
+}
+#aturduit-preview .ad-category-card input:focus-visible + span {outline:2px solid var(--green);outline-offset:2px}
+#aturduit-preview .ad-subpage-title {display:flex;align-items:center;gap:8px;margin-bottom:5px}
+#aturduit-preview .ad-subpage-title button {
+  display:grid;place-items:center;flex:none;width:48px;padding:0;border:0;border-radius:50%;background:#f3f7f4;
+}
+#aturduit-preview .ad-subpage-title button svg {width:21px;height:21px}
+#aturduit-preview #ad-setting-menu {display:grid;margin:8px 0 14px}
+#aturduit-preview #ad-setting-menu button {display:flex;justify-content:space-between;align-items:center;border-radius:0;border:0;border-bottom:1px solid var(--edge);text-align:left;padding-inline:0}
+#aturduit-preview #ad-shortcuts details {padding:3px 0 0}
+#aturduit-preview #ad-shortcuts summary {color:var(--green);padding:12px 0;font-size:.875rem}
+#aturduit-preview #ad-shortcut-steps {margin-top:9px;color:var(--muted);font-size:.85rem}
+#aturduit-preview #ad-status:not(:empty) {padding:5px 18px 9px;font-size:.8rem;color:var(--muted)}
+#aturduit-preview nav {
+  position:fixed;inset-inline:0;bottom:0;z-index:1;width:min(100%,460px);margin-inline:auto;background:var(--white);border-top:1px solid var(--edge);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:6px 9px calc(6px + env(safe-area-inset-bottom));
+  border-radius:0;
+}
+#aturduit-preview nav.ad-readonly-nav {grid-template-columns:repeat(3,minmax(0,1fr))}
+#aturduit-preview nav button {display:grid;place-items:center;gap:3px;padding:5px 2px;border-color:transparent;font-size:.72rem}
+#aturduit-preview nav button[aria-pressed=true] {border-color:transparent}
+#aturduit-preview svg {width:17px;height:17px}
+@media(max-width:460px) {
+  #aturduit-preview {border:0;border-radius:0}
+  #aturduit-preview .ad-header {border-radius:0}
+}
+@media(max-width:360px) {
+  #aturduit-preview .ad-header,#aturduit-preview > :is(section,form) {padding-inline:12px}
+  #aturduit-preview .ad-balance {padding-inline:11px}
+}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('aturduit-preview');
+  const get = (id) => root.querySelector('#ad-' + id);
+  const form = get('form');
+  const optionForm = get('option-form');
+  const budgetForm = get('budget-form');
+  const budgetCategory = get('budget-category');
+  const budgetAmount = get('budget-amount');
+  const userForm = get('user-form');
+  const userEmail = get('user-email');
+  const userRole = get('user-role');
+  const planForm = get('plan-form');
+  let today = '';
+  const field = (name) => form.elements.namedItem(name);
+  const month = get('month');
+  const nav = [...root.querySelectorAll('[data-view]')];
+  const types = ['Income', 'Expense', 'Savings'];
+  let options = {Income:[],Expense:[],Savings:[]};
+  let rows = [];
+  let budgets = new Map();
+  let plans = [];
+  let editingPlan = null;
+  let currentBudgetTab = 'limits';
+  let editing = null;
+  let view = 'summary';
+  let returnView = 'summary';
+  let group = null;
+  let editingOption = null;
+  let editingUser = null;
+  let users = [];
+  let role = 'disabled';
+  let busy = false;
+  const roles = {
+    owner: {label:'Pemilik',description:'Bisa atur data dan akses pengguna.'},
+    editor: {label:'Editor',description:'Bisa catat transaksi, atur anggaran, kategori, dan sumber dana.'},
+    viewer: {label:'Lihat saja',description:'Bisa lihat ringkasan, transaksi, dan anggaran.'},
+    disabled: {label:'Nonaktif',description:'Akses ke data keluarga ditutup.'}
+  };
+  const activeRole = () => role;
+  const canEdit = () => ['owner','editor'].includes(activeRole());
+  const groupLabels = {Income:'Sumber dana',Expense:'Kategori pengeluaran',Savings:'Kategori tabungan'};
+  const fmt = new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
+  const shortDate = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
+  const typeLabels = {Income:'Pemasukan',Expense:'Pengeluaran',Savings:'Tabungan'};
+  const el = (tag, value) => {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    return node;
+  };
+  function show(next) {
+    if (activeRole() === 'disabled') next = 'locked';
+    get('profile').open = false;
+    get('profile').hidden = next === 'locked' || !get('profile-email').textContent;
+    if ((!canEdit() && ['form','settings'].includes(next)) || (activeRole() !== 'owner' && next === 'access')) next = 'summary';
+    view = next;
+    if (next !== 'budget' || !canEdit()) closePlanForm();
+    form.hidden = next !== 'form';
+    get('content').hidden = !['summary','history','budget'].includes(next);
+    get('settings').hidden = !['settings','access'].includes(next);
+    get('access').hidden = next !== 'access';
+    get('locked').hidden = next !== 'locked';
+    root.querySelector('nav').hidden = next === 'locked';
+    get('access-open').hidden = activeRole() !== 'owner';
+    root.querySelectorAll('[data-add]').forEach(button => {button.hidden = !canEdit();});
+    budgetForm.hidden = !canEdit();
+    get('summary').hidden = next !== 'summary';
+    get('history').hidden = next !== 'history';
+    get('budget').hidden = next !== 'budget';
+    nav.forEach(button => {
+      button.hidden = button.dataset.view === 'settings' && !canEdit();
+      button.setAttribute('aria-pressed',String(button.dataset.view === (next === 'access' ? 'settings' : next)));
+    });
+    root.querySelector('nav').classList.toggle('ad-readonly-nav',!canEdit());
+    renderOptions();
+    get('status').textContent = '';
+  }
+  function budgetState(spent,limit) {
+    if (limit === undefined) return ['none','Belum ada batas'];
+    if (spent > limit) return ['over','Lewat batas'];
+    if (spent === limit) return ['near','Tepat batas'];
+    if (spent >= limit * .8) return ['near','Mendekati batas'];
+    return ['within','Dalam batas'];
+  }
+  function selectBudgetTab(tab) {
+    currentBudgetTab = tab;
+    get('limits').hidden = tab !== 'limits';
+    get('plans').hidden = tab !== 'plans';
+    root.querySelectorAll('[data-budget-tab]').forEach(button => {
+      button.setAttribute('aria-pressed',String(button.dataset.budgetTab === tab));
+    });
+  }
+  function planDetails(plan) {
+    const paid = rows.reduce((total,row) => total + (row.kind === 'Expense' && row.plan === plan.id ? row.amount : 0),0);
+    const left = Math.max(0,plan.amount-paid);
+    const days = (Date.parse(plan.due)-Date.parse(today))/86400000;
+    let timing = '';
+    if (left && days < 0) timing = 'Lewat jatuh tempo';
+    if (left && days === 0) timing = 'Jatuh tempo hari ini';
+    if (left && days > 0 && days <= 3) timing = 'Jatuh tempo '+days+' hari lagi';
+    const status = left === 0 ? 'paid' : paid ? 'partial' : 'unpaid';
+    return {paid,left,timing,status,overdue:days < 0};
+  }
+  function planForMonth(plan,period) {
+    const firstMonth = plan.due.slice(0,7);
+    if (period === firstMonth) return plan;
+    if (!plan.monthly || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period) || period < firstMonth) return null;
+    const [year,monthNumber] = period.split('-').map(Number);
+    const day = Math.min(Number(plan.due.slice(-2)),new Date(Date.UTC(year,monthNumber,0)).getUTCDate());
+    return {...plan,id:plan.id+'@'+period,due:period+'-'+String(day).padStart(2,'0'),seriesId:plan.id};
+  }
+  function renderPlans(cash) {
+    const visible = plans.map(plan => planForMonth(plan,month.value)).filter(Boolean).sort((a,b) => a.due.localeCompare(b.due));
+    const totals = visible.reduce((sum,plan) => {
+      const detail = planDetails(plan);
+      return {paid:sum.paid + detail.paid,left:sum.left + detail.left};
+    },{paid:0,left:0});
+    const shortfall = Math.max(0,totals.left-Math.max(cash,0));
+    get('plan-totals').replaceChildren(...[['Sudah dibayar',totals.paid,'paid'],['Belum dibayar',totals.left,'unpaid'],['Dana kurang',shortfall,'unpaid']].map(([label,amount,status]) => {
+      const cell = document.createElement('div');
+      if (amount > 0) cell.dataset.status = status;
+      cell.append(el('dt',label),el('dd',fmt.format(amount)));
+      return cell;
+    }));
+    for (const [target,editable] of [[get('overview-bills'),false],[get('plan-list'),true]]) {
+      target.replaceChildren(...visible.map(plan => {
+        const {paid,left,timing,status,overdue} = planDetails(plan);
+        const date = shortDate.format(new Date(plan.due+'T00:00:00Z'));
+        const item = document.createElement('li');
+        const identity = el('span',plan.name);
+        identity.append(el('small','Jatuh tempo '+date+(plan.monthly ? ' · Bulanan' : '')));
+        identity.append(el('small',left ? fmt.format(left)+' sisa dari '+fmt.format(plan.amount) : fmt.format(paid)+' dibayar'));
+        const right = document.createElement('span');
+        const state = el('small',{paid:'Sudah dibayar',partial:'Dibayar sebagian',unpaid:'Belum dibayar'}[status]);
+        state.className = 'ad-bill-state';
+        state.dataset.status = status;
+        right.append(state);
+        if (timing) {
+          const reminder = el('small',timing);
+          reminder.className = 'ad-bill-timing';
+          reminder.dataset.warn = String(overdue);
+          right.append(reminder);
+        }
+        if (editable && canEdit()) {
+          const actions = document.createElement('div');
+          actions.className = 'ad-user-actions';
+          const edit = el('button','Edit');
+          edit.type = 'button';
+          edit.setAttribute('aria-label','Edit jadwal '+plan.name);
+          edit.addEventListener('click',() => openPlanForm(plans.find(item => item.id === (plan.seriesId || plan.id))));
+          actions.append(edit);
+          if (left > 0) {
+            const pay = el('button','Log Payment');
+            pay.type = 'button';
+            pay.setAttribute('aria-label','Catat pembayaran '+plan.name);
+            pay.addEventListener('click',() => open(null,plan));
+            actions.append(pay);
+          }
+          right.append(actions);
+        }
+        item.append(identity,right);
+        return item;
+      }));
+      if (!visible.length) target.append(el('li','Belum ada tagihan atau rencana bulan ini.'));
+    }
+    get('plan-add').hidden = !canEdit() || !planForm.hidden;
+  }
+  function syncBudgetAmount() {
+    budgetAmount.value = formatAmount(budgets.get(month.value)?.get(budgetCategory.value));
+    budgetAmount.setCustomValidity('');
+  }
+  function renderBudget(categories) {
+    const selection = budgetCategory.value;
+    const placeholder = new Option('Pilih kategori','');
+    placeholder.disabled = true;
+    budgetCategory.replaceChildren(placeholder,...options.Expense.map(name => new Option(name,name)));
+    budgetCategory.value = options.Expense.includes(selection) ? selection : '';
+    syncBudgetAmount();
+    const limits = budgets.get(month.value) ?? new Map();
+    const names = [...new Set([...limits.keys(),...categories.keys()])];
+    const list = get('budget-list');
+    list.replaceChildren(...names.map(name => {
+      const spent = categories.get(name) ?? 0;
+      const limit = limits.get(name);
+      const [state,label] = budgetState(spent,limit);
+      const li = document.createElement('li');
+      const line = document.createElement('div');
+      line.className = 'ad-budget-row';
+      const edit = el('button',limit === undefined ? 'Set Limit' : 'Edit Limit');
+      edit.type = 'button';
+      edit.setAttribute('aria-label',edit.textContent+' '+name);
+      edit.addEventListener('click',() => {
+        budgetCategory.value = name;
+        syncBudgetAmount();
+        budgetAmount.focus();
+      });
+      line.append(el('span',name));
+      if (canEdit()) line.append(edit);
+      const status = el('div',label);
+      status.className = 'ad-budget-state';
+      status.dataset.status = state;
+      li.append(line,status,el('small',limit === undefined ? fmt.format(spent)+' terpakai' : fmt.format(spent)+' / '+fmt.format(limit)));
+      if (limit !== undefined) {
+        const track = document.createElement('div');
+        track.className = 'ad-budget-track';
+        track.dataset.status = state;
+        track.setAttribute('aria-hidden','true');
+        const bar = document.createElement('span');
+        bar.style.width = Math.min(100,spent/limit*100)+'%';
+        track.append(bar);
+        li.append(track);
+      }
+      return li;
+    }));
+  }
+  function render() {
+    const monthly = rows.filter(row => row.date.startsWith(month.value)).reverse().sort((a,b) => b.date.localeCompare(a.date));
+    const sums = Object.fromEntries(types.map(type => [type,0]));
+    const categories = new Map();
+    const list = get('rows');
+    list.replaceChildren();
+    for (const row of monthly) {
+      sums[row.kind] += row.amount;
+      if (row.kind === 'Expense') categories.set(row.category,(categories.get(row.category) || 0)+row.amount);
+      const li = document.createElement('li');
+      const name = el('span',row.note || row.category);
+      name.append(el('small',row.date.split('-').reverse().join('/')+' · '+typeLabels[row.kind]+' · '+row.category));
+      const end = document.createElement('span');
+      end.className='ad-row-end';
+      const sign = row.kind === 'Income' ? '+' : '−';
+      const edit = el('button','Edit');
+      edit.type='button';
+      edit.setAttribute('aria-label','Edit '+(row.note || row.category));
+      edit.addEventListener('click',() => open(row));
+      end.append(el('b',sign+fmt.format(row.amount)));
+      if (canEdit()) end.append(edit);
+      li.append(name,end);
+      list.append(li);
+    }
+    if (!monthly.length) list.append(el('li','Belum ada transaksi bulan ini.'));
+    const cash = sums.Income-sums.Expense-sums.Savings;
+    get('balance').textContent = fmt.format(cash);
+    get('totals').replaceChildren(...types.map(type => {
+      const cell = document.createElement('div');
+      cell.append(el('dt',typeLabels[type]),el('dd',fmt.format(sums[type])));
+      return cell;
+    }));
+    const breakdown = get('categories');
+    breakdown.replaceChildren();
+    for (const [category,amount] of [...categories].sort((a,b) => b[1]-a[1])) {
+      const li = document.createElement('li');
+      const name = el('span',category);
+      const limit = budgets.get(month.value)?.get(category);
+      if (limit !== undefined) {
+        const [state,label] = budgetState(amount,limit);
+        const status = el('small',label);
+        status.className = 'ad-budget-state';
+        status.dataset.status = state;
+        name.append(status);
+      }
+      li.append(name,el('b',fmt.format(amount)));
+      breakdown.append(li);
+    }
+    if (!categories.size) breakdown.append(el('li','Belum ada pengeluaran bulan ini.'));
+    renderBudget(categories);
+    renderPlans(cash);
+  }
+  function updateLinkedPlan(selected = '') {
+    const expense = field('kind').value === 'Expense';
+    const period = field('date').value.slice(0,7);
+    const matches = plans.filter(plan => plan.category === field('category').value)
+      .flatMap(plan => {
+        const current = planForMonth(plan,period);
+        const linked = selected === plan.id ? plan : planForMonth(plan,selected.startsWith(plan.id+'@') ? selected.slice(-7) : '');
+        return [current,linked?.id === selected && current?.id !== selected ? linked : null].filter(Boolean);
+      });
+    get('linked-plan').hidden = !expense || !matches.length;
+    field('plan').disabled = !expense || !matches.length;
+    field('plan').replaceChildren(new Option('Tanpa tagihan',''),...matches.map(plan => new Option(plan.name+' · '+shortDate.format(new Date(plan.due+'T00:00:00Z')),plan.id)));
+    field('plan').value = matches.some(plan => plan.id === selected) ? selected : '';
+  }
+  function updateOptions(selected) {
+    const kind = field('kind').value;
+    get('label').textContent = kind === 'Income' ? 'Sumber dana' : 'Kategori';
+    const names = selected && !options[kind].includes(selected) ? [...options[kind],selected] : options[kind];
+    get('category-cards').replaceChildren(...names.map(name => {
+      const card = document.createElement('label');
+      card.className = 'ad-category-card';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'categoryChoice';
+      radio.value = name;
+      radio.checked = name === selected;
+      radio.required = true;
+      card.append(radio,el('span',name));
+      return card;
+    }));
+    const hint = get('category-hint');
+    hint.hidden = names.length > 0;
+    hint.textContent = 'Belum ada pilihan. Tambahkan lewat Settings.';
+    field('category').value = selected ?? '';
+    root.querySelectorAll('[data-kind]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.kind === kind)));
+  }
+  function open(row,plan) {
+    if (!canEdit()) return;
+    returnView = view;
+    editing = row ?? null;
+    form.reset();
+    get('form-title').textContent = row ? 'Edit transaksi' : 'Tambah transaksi';
+    field('kind').value = row?.kind ?? 'Expense';
+    field('date').value = row?.date ?? (plan || today.startsWith(month.value) ? today : month.value+'-01');
+    field('amount').value = formatAmount(row?.amount ?? (plan ? planDetails(plan).left : ''));
+    field('note').value = row?.note ?? '';
+    updateOptions(row?.category ?? plan?.category);
+    updateLinkedPlan(row?.plan ?? plan?.id);
+    show('form');
+    field('amount').focus();
+  }
+  function closePlanForm() {
+    editingPlan = null;
+    planForm.hidden = true;
+    get('plan-add').hidden = !canEdit();
+  }
+  function openPlanForm(plan) {
+    if (!canEdit()) return;
+    editingPlan = plan ?? null;
+    const category = get('plan-category');
+    const placeholder = new Option('Pilih kategori','');
+    placeholder.disabled = true;
+    category.replaceChildren(placeholder,...options.Expense.map(name => new Option(name,name)));
+    category.value = plan?.category ?? '';
+    // A plan with payments keeps its category so past transactions stay linked correctly.
+    category.disabled = Boolean(plan && rows.some(row => row.plan === plan.id || row.plan?.startsWith(plan.id+'@')));
+    get('plan-name').value = plan?.name ?? '';
+    get('plan-amount').value = formatAmount(plan?.amount);
+    get('plan-amount').setCustomValidity('');
+    get('plan-date').value = plan?.due ?? (today.startsWith(month.value) ? today : month.value+'-01');
+    get('plan-monthly').checked = plan?.monthly ?? false;
+    updateRepeatNote();
+    planForm.hidden = false;
+    get('plan-add').hidden = true;
+    get('plan-name').focus();
+  }
+  function updateRepeatNote() {
+    const note = get('repeat-note');
+    note.hidden = !get('plan-monthly').checked;
+    const day = Number(get('plan-date').value.slice(-2));
+    note.textContent = day ? 'Diingatkan tiap tanggal '+day+' di Overview. Jika tanggal itu tidak ada, tagihan jatuh pada hari terakhir bulan tersebut.' : 'Pilih tanggal jatuh tempo pertama.';
+  }
+  get('plan-monthly').addEventListener('change',updateRepeatNote);
+  get('plan-date').addEventListener('change',updateRepeatNote);
+  function showPlans() {
+    selectBudgetTab('plans');
+    show('budget');
+  }
+  get('overview-plans').addEventListener('click',showPlans);
+  get('plan-add').addEventListener('click',() => openPlanForm());
+  get('plan-cancel').addEventListener('click',closePlanForm);
+  get('plan-amount').addEventListener('input',() => get('plan-amount').setCustomValidity(''));
+  root.querySelectorAll('[data-budget-tab]').forEach(button => button.addEventListener('click',() => {
+    if (currentBudgetTab !== button.dataset.budgetTab) closePlanForm();
+    selectBudgetTab(button.dataset.budgetTab);
+  }));
+  function resetOptionForm() {
+    editingOption = null;
+    optionForm.reset();
+    get('option').setCustomValidity('');
+    get('option-label').textContent = 'Nama';
+    get('option-save').textContent = 'Add';
+    get('option-cancel').hidden = true;
+  }
+  function renderOptions() {
+    const details = Boolean(group);
+    const settings = view === 'settings';
+    get('setting-menu').hidden = !settings || details;
+    get('shortcuts').hidden = !settings || details;
+    get('settings').querySelector(':scope > h2').hidden = !settings || details;
+    get('setting-detail').hidden = !settings || !details;
+    if (!settings || !group) return;
+    get('group-title').textContent = groupLabels[group];
+    get('option-list').replaceChildren(...options[group].map(name => {
+      const item = document.createElement('li');
+      const button = el('button','Edit');
+      button.type = 'button';
+      button.setAttribute('aria-label','Edit '+name);
+      button.addEventListener('click',() => {
+        resetOptionForm();
+        editingOption = name;
+        get('option').value = name;
+        get('option-label').textContent = 'Nama';
+        get('option-save').textContent = 'Save';
+        get('option-cancel').hidden = false;
+        get('option').focus();
+      });
+      item.append(el('span',name),button);
+      return item;
+    }));
+  }
+  nav.forEach(button => button.addEventListener('click',() => {
+    if (button.dataset.view === 'settings') {
+      group = null;
+      resetOptionForm();
+      renderOptions();
+    }
+    show(button.dataset.view);
+  }));
+  function describeRole() {
+    get('role-description').textContent = roles[userRole.value].description;
+  }
+  function renderUsers() {
+    get('users').replaceChildren(...users.map(user => {
+      const li = document.createElement('li');
+      const identity = el('span',user.name || user.email);
+      if (user.name) identity.append(el('small',user.email));
+      identity.append(el('small',roles[user.role].label));
+      li.append(identity);
+      if (user.role !== 'owner') {
+        const actions = document.createElement('div');
+        actions.className = 'ad-user-actions';
+        const edit = el('button','Edit Access');
+        edit.type = 'button';
+        edit.setAttribute('aria-label','Ubah akses '+(user.name || user.email));
+        edit.addEventListener('click',() => openUserForm(user));
+        actions.append(edit);
+        li.append(actions);
+      }
+      return li;
+    }));
+  }
+  function openUserForm(user) {
+    editingUser = user ?? null;
+    userForm.reset();
+    userEmail.setCustomValidity('');
+    userEmail.value = user?.email ?? '';
+    userEmail.readOnly = Boolean(user);
+    userRole.value = user?.role ?? 'editor';
+    get('user-title').textContent = user ? 'Ubah akses' : 'Tambah pengguna';
+    describeRole();
+    userForm.hidden = false;
+    get('user-add').hidden = true;
+    (user ? userRole : userEmail).focus();
+  }
+  function closeUserForm() {
+    editingUser = null;
+    userForm.hidden = true;
+    get('user-add').hidden = false;
+  }
+  get('access-open').addEventListener('click',() => {
+    closeUserForm();
+    renderUsers();
+    show('access');
+    get('access-back').focus();
+  });
+  get('access-back').addEventListener('click',() => {
+    show('settings');
+    get('access-open').focus();
+  });
+  get('user-add').addEventListener('click',() => openUserForm());
+  get('user-cancel').addEventListener('click',() => {
+    closeUserForm();
+    get('user-add').focus();
+  });
+  userEmail.addEventListener('input',() => userEmail.setCustomValidity(''));
+  userRole.addEventListener('change',describeRole);
+  root.querySelectorAll('[data-kind]').forEach(button => button.addEventListener('click',() => {
+    if (field('kind').value === button.dataset.kind) return;
+    field('kind').value = button.dataset.kind;
+    updateOptions();
+    updateLinkedPlan();
+  }));
+  get('category-cards').addEventListener('change',event => {
+    field('category').value = event.target.value;
+    updateLinkedPlan();
+  });
+  field('date').addEventListener('change',() => updateLinkedPlan(field('plan').value));
+  root.querySelectorAll('[data-group]').forEach(button => button.addEventListener('click',() => {
+    group = button.dataset.group;
+    get('status').textContent = '';
+    resetOptionForm();
+    renderOptions();
+    get('setting-back').focus();
+  }));
+  get('setting-back').addEventListener('click',() => {
+    const last = group;
+    group = null;
+    get('status').textContent = '';
+    renderOptions();
+    root.querySelector('[data-group="'+last+'"]').focus();
+  });
+  get('option-cancel').addEventListener('click',() => {
+    resetOptionForm();
+    get('option').focus();
+  });
+  get('option').addEventListener('input',() => get('option').setCustomValidity(''));
+  function onSave(target, action) {
+    target.querySelector('button[type="submit"]').addEventListener('click',event => {
+      event.preventDefault();
+      if (target.reportValidity()) action();
+    });
+    target.addEventListener('keydown',event => {
+      if (event.key !== 'Enter' || event.target.tagName !== 'INPUT' || event.isComposing) return;
+      event.preventDefault();
+      if (target.reportValidity()) action();
+    });
+    target.addEventListener('submit',event => event.preventDefault());
+  }
+  function formatAmount(value) {
+    return String(value ?? '').replace(/\D/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  }
+  function readAmount(value) {
+    return Number(value.replaceAll('.',''));
+  }
+  for (const input of [field('amount'),get('plan-amount'),budgetAmount]) {
+    input.addEventListener('input',() => {
+      input.setCustomValidity('');
+      const digitsBeforeCaret = input.value.slice(0,input.selectionStart).replace(/\D/g,'').length;
+      input.value = formatAmount(input.value);
+      let caret = 0;
+      let digits = 0;
+      while (caret < input.value.length && digits < digitsBeforeCaret) {
+        if (input.value[caret] !== '.') digits++;
+        caret++;
+      }
+      input.setSelectionRange(caret,caret);
+    });
+  }
+  function applyState(state, period) {
+    today = state.today;
+    role = state.role;
+    get('profile-email').textContent = state.email || '';
+    get('profile-initial').textContent = (state.email || '').slice(0,1).toUpperCase();
+    get('profile-role').textContent = roles[role].label;
+    get('profile').hidden = !state.email;
+    users = state.users;
+    options = state.options;
+    rows = state.rows;
+    plans = state.plans;
+    budgets = new Map();
+    for (const [key,category,amount] of state.budgets) {
+      if (!budgets.has(key)) budgets.set(key,new Map());
+      budgets.get(key).set(category,amount);
+    }
+    const current = today.slice(0,7);
+    const months = new Set([current,...rows.map(row => row.date.slice(0,7)),...plans.map(plan => plan.due.slice(0,7)),...budgets.keys()]);
+    month.replaceChildren();
+    [...months].filter(Boolean).sort().reverse().forEach(selectMonth);
+    month.value = months.has(period) ? period : current;
+    render();
+  }
+  function remote(method, args, onSuccess, button) {
+    if (busy) return;
+    busy = true;
+    root.inert = true;
+    const buttonLabel = button?.textContent;
+    if (button) {
+      button.disabled = true;
+      button.setAttribute('aria-busy','true');
+      button.textContent = 'Saving…';
+    }
+    get('status').textContent = method === 'loadAturDuit' ? 'Memuat…' : 'Menyimpan…';
+    function finish() {
+      busy = false;
+      root.inert = false;
+      if (button) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        button.textContent = buttonLabel;
+      }
+    }
+    const runner = google.script.run.withSuccessHandler(state => {
+      finish();
+      onSuccess(state);
+    }).withFailureHandler(error => {
+      finish();
+      if (method === 'loadAturDuit') {
+        role = 'disabled';
+        show('locked');
+        get('locked-message').textContent = error.message || 'Data gagal dimuat.';
+      } else {
+        get('status').textContent = error.message || 'Data gagal disimpan.';
+        button?.focus();
+      }
+    });
+    runner[method](...args);
+  }
+  function save(action,payload,callback,period = month.value) {
+    const target = {transaction:form,plan:planForm,budget:budgetForm,option:optionForm,user:userForm}[action];
+    remote('saveAturDuit',[action,payload],state => {
+      applyState(state,period);
+      callback();
+    },target.querySelector('button[type="submit"]'));
+  }
+  onSave(userForm,() => {
+    if (activeRole() !== 'owner') return;
+    const email = userEmail.value.trim().toLowerCase();
+    if (!editingUser && users.some(user => user.email === email)) {
+      userEmail.setCustomValidity('Email ini sudah terdaftar.');
+      userEmail.reportValidity();
+      return;
+    }
+    save('user',{email,role:userRole.value,edit:Boolean(editingUser)},() => {
+      closeUserForm();
+      renderUsers();
+      get('status').textContent = 'Akses disimpan.';
+      get('user-add').focus();
+    });
+  });
+  onSave(planForm,() => {
+    if (!canEdit()) return;
+    const amountField = get('plan-amount');
+    const amount = readAmount(amountField.value);
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      amountField.setCustomValidity('Isi nominal lebih dari Rp0.');
+      amountField.reportValidity();
+      return;
+    }
+    const due = get('plan-date').value;
+    const monthly = get('plan-monthly').checked;
+    const details = {name:get('plan-name').value.trim(),category:get('plan-category').value,due,amount,monthly};
+    if (!details.name) {
+      get('plan-name').focus();
+      return;
+    }
+    const period = monthly && editingPlan?.due.slice(0,7) === due.slice(0,7) ? month.value : due.slice(0,7);
+    save('plan',{...details,id:editingPlan?.id ?? '',rev:editingPlan?.rev ?? ''},() => {
+      closePlanForm();
+      get('status').textContent = 'Jadwal disimpan.';
+    },period);
+  });
+  onSave(optionForm,() => {
+    const input = get('option');
+    const name = input.value.trim();
+    if (!name || options[group].some(value => value !== editingOption && value.toLowerCase() === name.toLowerCase())) {
+      input.setCustomValidity(name ? 'Nama ini sudah dipakai.' : 'Isi nama dulu.');
+      input.reportValidity();
+      return;
+    }
+    save('option',{group,oldName:editingOption,name},() => {
+      resetOptionForm();
+      renderOptions();
+      get('status').textContent = 'Pilihan disimpan.';
+      input.focus();
+    });
+  });
+  budgetCategory.addEventListener('change',syncBudgetAmount);
+  onSave(budgetForm,() => {
+    const limit = readAmount(budgetAmount.value);
+    if (!Number.isSafeInteger(limit) || limit <= 0) {
+      budgetAmount.setCustomValidity('Isi batas lebih dari Rp0.');
+      budgetAmount.reportValidity();
+      return;
+    }
+    save('budget',{month:month.value,category:budgetCategory.value,limit},() => {
+      get('status').textContent = 'Batas disimpan.';
+    });
+  });
+  month.addEventListener('change',() => {
+    closePlanForm();
+    render();
+  });
+  root.querySelectorAll('[data-add]').forEach(button => button.addEventListener('click',() => open()));
+  get('cancel').addEventListener('click',() => {
+    show(returnView);
+    nav.find(button => button.dataset.view === returnView)?.focus();
+  });
+  function selectMonth(period) {
+    if (![...month.options].some(option => option.value === period)) {
+      const label = new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(period+'-01T00:00:00Z'));
+      month.add(new Option(label,period));
+    }
+    month.value = period;
+  }
+  onSave(form,() => {
+    const data = Object.fromEntries(new FormData(form));
+    delete data.categoryChoice;
+    if (!data.category) {
+      get('category-hint').hidden = false;
+      get('category-hint').textContent = 'Pilih kategori atau sumber dana dulu.';
+      return;
+    }
+    const amount = readAmount(data.amount);
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      field('amount').setCustomValidity('Isi nominal lebih dari Rp0.');
+      field('amount').reportValidity();
+      return;
+    }
+    const entry = {...data,amount,id:editing?.id ?? '',rev:editing?.rev ?? ''};
+    save('transaction',entry,() => {
+      show('history');
+      get('status').textContent = 'Transaksi disimpan.';
+    },entry.date.slice(0,7));
+  });
+  function load(period) {
+    remote('loadAturDuit',[],state => {
+      applyState(state,period);
+      show('summary');
+    });
+  }
+  function backAction() {
+    if (view === 'form') return get('cancel');
+    if (view === 'access') return get(userForm.hidden ? 'access-back' : 'user-cancel');
+    if (view === 'settings' && group) return get(get('option-cancel').hidden ? 'setting-back' : 'option-cancel');
+    if (view === 'budget' && !planForm.hidden) return get('plan-cancel');
+    return null;
+  }
+  let swipeStart = null;
+  root.addEventListener('touchstart',event => {
+    swipeStart = null;
+    const action = backAction();
+    if (busy || !action || event.touches.length !== 1 ||
+        event.target.closest('input, select, textarea, [contenteditable]')) return;
+    const touch = event.touches[0];
+    const edge = touch.clientX - root.getBoundingClientRect().left;
+    if (edge < 0 || edge > 44) return;
+    swipeStart = {id:touch.identifier,x:touch.clientX,y:touch.clientY,action};
+  },{passive:true});
+  root.addEventListener('touchmove',event => {
+    if (!swipeStart) return;
+    const touch = event.touches[0];
+    if (event.touches.length !== 1 || Math.abs(touch.clientY - swipeStart.y) > 28) swipeStart = null;
+  },{passive:true});
+  root.addEventListener('touchcancel',() => {swipeStart = null;},{passive:true});
+  root.addEventListener('touchend',event => {
+    const start = swipeStart;
+    swipeStart = null;
+    if (!start || busy || start.action !== backAction()) return;
+    const touch = Array.from(event.changedTouches).find(point => point.identifier === start.id);
+    if (touch && touch.clientX - start.x >= 72 && Math.abs(touch.clientY - start.y) <= 28) start.action.click();
+  },{passive:true});
+  get('refresh').addEventListener('click',() => load(role === 'disabled' ? '' : month.value));
+  document.addEventListener('click',event => {
+    const profile = get('profile');
+    if (profile.open && !profile.contains(event.target)) profile.open = false;
+  });
+  get('profile').addEventListener('keydown',event => {
+    const profile = get('profile');
+    if (event.key !== 'Escape' || !profile.open) return;
+    profile.open = false;
+    profile.querySelector('summary').focus();
+  });
+  get('content').hidden = true;
+  root.querySelector('nav').hidden = true;
+  load('');
+})();
+</script>
+<script>
+(() => {
+  const root = document.getElementById('aturduit-preview');
+  const steps = {
+    iphone:'Di Safari, buka AturDuit, pilih Bagikan → Tambah ke Layar Utama, lalu aktifkan Buka sebagai App Web.',
+    android:'Di Chrome, buka AturDuit dan buka menu ⋮. Pilih opsi untuk menambahkan ke layar utama. Pilih Instal jika opsi itu tersedia.',
+    mac:'Di Safari pada macOS Sonoma atau lebih baru, buka AturDuit, lalu pilih File → Tambahkan ke Dock.'
+  };
+  root.querySelectorAll('[data-platform]').forEach(button => button.addEventListener('click',() => {
+    root.querySelectorAll('[data-platform]').forEach(item => item.setAttribute('aria-pressed',String(item === button)));
+    root.querySelector('#ad-shortcut-steps').textContent = steps[button.dataset.platform];
+  }));
+})();
+</script>
+</body>
+</html>

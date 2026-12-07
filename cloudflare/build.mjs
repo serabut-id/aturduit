@@ -1,21 +1,23 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const clientId = process.env.ATURDUIT_GOOGLE_CLIENT_ID || '';
-const deploymentId = process.env.ATURDUIT_API_DEPLOYMENT_ID || '';
-if (Boolean(clientId) !== Boolean(deploymentId)) {
-  throw new Error('Set both the Google OAuth client ID and the Apps Script API deployment ID.');
+if (clientId && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+  throw new Error('Invalid Google OAuth client ID.');
 }
-if (clientId && (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId) || !/^[\w-]+$/.test(deploymentId))) {
-  throw new Error('Invalid Google OAuth client ID or Apps Script API deployment ID.');
-}
-
-const config = JSON.stringify({ clientId, deploymentId });
+const config = JSON.stringify({ clientId });
 const source = await readFile('apps-script/Index.html', 'utf8');
 const html = source.replace('</head>', [
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+  '<meta name="theme-color" content="#ffffff">',
+  '<link rel="manifest" href="/aturduit.webmanifest">',
+  '<link rel="apple-touch-icon" href="/icons/aturduit-192.png?v=2">',
   `<script type="application/json" id="ad-google-config">${config}</script>`,
   '<script src="https://accounts.google.com/gsi/client" async></script>',
   '</head>'
 ].join('\n'));
+
 await mkdir('dist', { recursive: true });
 await writeFile('dist/index.html', html);
+await cp('cloudflare/pages', 'dist', { recursive: true });
+await cp('cloudflare/icons', 'dist/icons', { recursive: true });
+await cp('cloudflare/aturduit.webmanifest', 'dist/aturduit.webmanifest');

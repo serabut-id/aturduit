@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AturDuit Keluarga</title>
+<script id="google-config" type="application/json"><!-- google-config --></script>
+<script src="https://accounts.google.com/gsi/client" defer></script>
+<script src="https://apis.google.com/js/api.js" defer></script>
+<script src="./app.mjs" type="module"></script>
+<style>
+:root {
+  color-scheme:only light;
+  --white:#fff; --surface:#f7f4f6; --ink:#241c24; --muted:#665c66;
+  --accent:#ac2337; --tint:#fae9ee; --edge:#ebe3e8; --red:#a01b30;
+  background:#efedf0; color:var(--ink); font:400 1rem/1.45 system-ui,-apple-system,sans-serif;
+}
+* {box-sizing:border-box}
+body {margin:0;padding:20px 12px}
+[hidden] {display:none!important}
+main {max-width:460px;margin:auto;background:var(--surface);border:1px solid var(--edge);border-radius:24px;overflow:hidden}
+header {display:flex;align-items:center;gap:8px;padding:13px 16px;background:var(--white);border-bottom:1px solid var(--edge)}
+header img {border-radius:11px}
+header strong {color:var(--accent);font-size:1.2rem;letter-spacing:-.04em}
+header small,header a {margin-left:auto;color:var(--muted);font-size:.8rem}
+section {padding:16px;display:grid;gap:12px}
+.text-action {display:inline-flex;align-items:center;justify-self:start;min-height:44px;color:var(--accent);border:0;background:transparent;padding-inline:0}
+p,h1,h2,ul {margin:0}
+p,small {color:var(--muted)}
+h1 {font-size:1.2rem;letter-spacing:-.03em;overflow-wrap:anywhere}
+h2 {font-size:1rem;font-weight:670;letter-spacing:-.02em}
+form,fieldset {display:grid;gap:9px}
+fieldset {margin:0;padding:0;border:0}
+legend {font-size:.86rem;margin-bottom:6px}
+label {display:grid;gap:4px;font-size:.86rem}
+button,input {min-height:48px;font:inherit;color:inherit}
+button,input:not([type=radio]) {border:1px solid var(--edge);border-radius:11px;background:var(--white);padding:8px 12px}
+input:not([type=radio]) {width:100%;min-width:0;font-size:16px}
+button {font-size:.875rem;font-weight:650;cursor:pointer;overflow-wrap:anywhere}
+button.primary {background:var(--accent);border-color:var(--accent);color:var(--white)}
+button:active {opacity:.75}
+button:disabled {opacity:.65;cursor:wait}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+button[aria-busy=true] {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button[aria-busy=true]::before {
+  content:"";width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:spin .7s linear infinite;
+}
+@keyframes spin {to {transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce) {button[aria-busy=true]::before {animation:none}}
+#sign-in {display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border-radius:999px;border-color:#dec3ce}
+#sign-in svg {width:19px;height:19px;flex:none}
+#sign-in[aria-busy=true] svg {display:none}
+.card {display:grid;gap:10px;background:var(--white);border:1px solid var(--edge);border-radius:19px;padding:12px}
+.note {padding:10px 12px;border-radius:12px;background:var(--tint);color:#6b2441;font-size:.84rem}
+.option {display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--edge);border-radius:11px}
+.option:has(:checked) {background:var(--tint);border-color:#dec3ce}
+.option input {accent-color:var(--accent)}
+.option small {display:block;font-size:.78rem}
+ul {list-style:none;padding:0}
+li {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere;font-size:.88rem}
+li:last-child {border-bottom:0}
+#families:empty,#members:empty {display:none}
+#families li {padding:0}
+#families :is(button,a) {display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-radius:0;text-align:left;min-height:48px;padding:8px 12px;text-decoration:none;color:var(--ink);font-weight:650}
+#families :is(button,a)::after {content:"›";color:var(--muted);font-size:1rem}
+.actions {display:grid;gap:6px}
+#sign-out {border:0;background:transparent;color:var(--red)}
+#status:not(:empty) {padding:12px 16px;background:var(--tint);font-size:.85rem;color:var(--ink)}
+a {color:var(--accent);text-underline-offset:3px}
+@media(max-width:480px) {body {padding:0} main {border:0;border-radius:0;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)} header {padding-top:calc(13px + env(safe-area-inset-top))}}
+#family-dashboard {display:grid;gap:12px}
+.balance {display:grid;gap:8px;border:1px solid var(--edge);border-radius:24px;background:var(--white);padding:16px}
+.balance strong {font-size:1.6rem;letter-spacing:-.04em;overflow-wrap:anywhere}
+.balance dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;border-top:1px solid var(--edge);padding-top:8px}
+.balance dt,.balance h2 {font-size:.8rem;color:var(--muted)}
+.balance dd {margin:2px 0 0;font-size:.88rem;font-weight:650;overflow-wrap:anywhere}
+#transactions li {align-items:start}
+#transactions li div {min-width:0}
+#transactions li span {color:var(--muted);font-size:.8rem;display:block}
+#transactions li strong {font-variant-numeric:tabular-nums}
+.transaction-actions {display:flex;gap:6px;flex:0 0 100%;justify-content:flex-end}
+#transactions .transaction-actions button {width:auto;min-height:44px}
+button.danger {color:var(--red)}
+dialog {box-sizing:border-box;width:min(420px,calc(100% - 24px));border:1px solid var(--edge);border-radius:19px;padding:16px;color:var(--ink);background:var(--white)}
+dialog::backdrop {background:rgb(36 28 36 / 35%)}
+dialog form {margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+select {min-height:48px;padding:8px 12px;border:1px solid var(--edge);border-radius:11px;color:inherit;background:var(--white);font:inherit;font-size:16px}
+details.card[open] {display:grid}
+details.card summary {font-size:.9rem;font-weight:650;cursor:pointer;min-height:44px;padding:12px 0}
+details.card[open] summary {margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+<header><img src="./logo.png" width="40" height="40" alt=""><strong>AturDuit</strong><small>Pratinjau</small><!-- dashboard-link --></header>
+<p id="status" role="status"></p>
+<section id="login">
+<h1>AturDuit Keluarga</h1>
+<p>Kelola transaksi, anggaran, dan tagihan keluarga.</p>
+<button id="sign-in" type="button"><!-- google-mark -->Lanjutkan dengan Google</button>
+<a id="open-existing-login" class="text-action" hidden>Buka dashboard utama</a>
+</section>
+<section id="setup" hidden>
+<h1>Ruang keuangan</h1>
+<p id="family-welcome" hidden>Buat ruang keluarga untuk mulai mencatat. Kamu bisa mengundang anggota setelah ruang dibuat.</p>
+<button id="connect-drive" type="button" hidden>Hubungkan Google Drive</button>
+<ul class="card" id="families" aria-label="Daftar ruang keuangan"></ul>
+<details id="create-panel" class="card" open>
+<summary>Buat ruang keluarga</summary>
+<form id="create">
+<label>Nama ruang <input name="name" required maxlength="60" placeholder="Contoh: Keluarga kami"></label>
+<p class="note">Google Sheet dibuat privat di Drive kamu.</p>
+<button type="submit" class="primary">Buat ruang</button>
+</form>
+</details>
+<div class="actions">
+<button id="open-shared" type="button">Buka ruang undangan</button>
+<button id="sign-out" type="button">Keluar</button>
+</div>
+</section>
+<section id="workspace" hidden>
+<button id="back" class="text-action" type="button">‹ Ruang keuangan</button>
+<h1 id="family-name"></h1>
+<p id="family-access" class="note"></p>
+<div id="family-dashboard">
+<div class="balance">
+<h2>Sisa setelah tabungan</h2>
+<strong id="balance"></strong>
+<dl><div><dt>Pemasukan</dt><dd id="income"></dd></div><div><dt>Pengeluaran</dt><dd id="expense"></dd></div><div><dt>Tabungan</dt><dd id="savings"></dd></div></dl>
+</div>
+<button id="add-transaction" type="button" class="primary" aria-controls="transaction-form" aria-expanded="false" hidden>Tambah transaksi</button>
+<form id="transaction-form" class="card" hidden>
+<h2 id="transaction-title">Tambah transaksi</h2>
+<label>Jenis <select name="type" required><option>Pemasukan</option><option>Pengeluaran</option><option>Tabungan</option></select></label>
+<label>Tanggal <input name="date" type="date" required></label>
+<label><span id="category-label">Sumber dana</span><input name="category" maxlength="100" required></label>
+<label>Nominal (Rp) <input name="amount" type="number" inputmode="numeric" min="1" max="999999999999" step="1" required></label>
+<label>Catatan (opsional) <input name="note" maxlength="100"></label>
+<button type="submit" class="primary">Simpan transaksi</button>
+<button id="cancel-transaction" type="button">Batal</button>
+</form>
+<div class="card">
+<h2>Aktivitas</h2>
+<p id="empty-transactions">Belum ada transaksi.</p>
+<ul id="transactions" aria-label="Transaksi keluarga"></ul>
+<button id="refresh-transactions" type="button">Muat ulang transaksi</button>
+</div>
+</div>
+<a class="text-action" id="sheet-link" target="_blank" rel="noopener noreferrer">Buka Google Sheet</a>
+<details id="manage" class="card" hidden>
+<summary>Pengaturan ruang</summary>
+<form id="rename-family">
+<label>Nama ruang <input name="name" required maxlength="60"></label>
+<button type="submit">Simpan nama</button>
+</form>
+<h2>Anggota keluarga</h2>
+<ul id="members" aria-label="Anggota keluarga"></ul>
+<form id="invite">
+<label>Email Google <input name="email" type="email" required placeholder="anggota@example.com"></label>
+<fieldset><legend>Izin akses</legend>
+<label class="option"><input name="role" type="radio" value="reader" checked><span>Hanya lihat<small>Bisa buka dan membaca data.</small></span></label>
+<label class="option"><input name="role" type="radio" value="writer"><span>Bisa edit<small>Bisa mengubah data di spreadsheet.</small></span></label>
+</fieldset>
+<button type="submit" class="primary">Kirim undangan</button>
+</form>
+<button id="delete-family" type="button" class="danger">Pindahkan ke Sampah</button>
+</details>
+</section>
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+<h2 id="delete-title">Hapus transaksi?</h2>
+<p id="delete-description"></p>
+<p id="delete-error" role="alert"></p>
+<form id="delete-form">
+<button id="cancel-delete" type="button" autofocus>Batal</button>
+<button class="primary" type="submit">Hapus transaksi</button>
+</form>
+</dialog>
+<dialog id="delete-family-dialog" aria-labelledby="delete-family-title">
+<h2 id="delete-family-title">Pindahkan ruang ke Sampah?</h2>
+<p id="delete-family-description"></p>
+<p id="delete-family-error" role="alert"></p>
+<form id="delete-family-form">
+<button id="cancel-delete-family" type="button" autofocus>Batal</button>
+<button class="primary" type="submit">Pindahkan ke Sampah</button>
+</form>
+</dialog>
+</main>
+</body>
+</html>

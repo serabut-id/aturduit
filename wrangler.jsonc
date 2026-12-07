@@ -1,5 +1,8 @@
 {
   "name": "aturduit",
   "compatibility_date": "2026-12-05",
-  "assets": { "directory": "./dist" }
+  "workers_dev": true,
+  "main": "cloudflare/worker.mjs",
+  "routes": [{ "pattern": "aturduit.serabut.id/*", "zone_name": "serabut.id" }],
+  "assets": { "directory": "./dist", "binding": "ASSETS" }
 }

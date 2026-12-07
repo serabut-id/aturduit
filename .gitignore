@@ -7,3 +7,6 @@
 .DS_Store
 /dist/
 /.wrangler/
+/dist-family-preview/
+/dist-family-live/
+/dist-workspace-preview/

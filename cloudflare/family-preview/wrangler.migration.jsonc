@@ -1,0 +1,10 @@
+{
+  "name": "aturduit-workspace-migration-preview",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "aturduit.serabut.id/workspace-preview", "zone_name": "serabut.id" },
+    { "pattern": "aturduit.serabut.id/workspace-preview/*", "zone_name": "serabut.id" }
+  ],
+  "assets": { "directory": "../../dist-workspace-preview" }
+}

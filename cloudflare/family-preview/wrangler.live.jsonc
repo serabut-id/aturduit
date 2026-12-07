@@ -1,0 +1,10 @@
+{
+  "name": "aturduit-ruang-keluarga",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "aturduit.serabut.id/keluarga", "zone_name": "serabut.id" },
+    { "pattern": "aturduit.serabut.id/keluarga/*", "zone_name": "serabut.id" }
+  ],
+  "assets": { "directory": "../../dist-family-live" }
+}

@@ -1,20 +1,25 @@
 # AturDuit Keluarga
 
-Aplikasi Google Apps Script untuk mencatat transaksi, tabungan, jadwal pembayaran, dan anggaran keluarga. Antarmuka memakai HTML Service dan data disimpan di Google Sheets.
+AturDuit mencatat transaksi, tabungan, jadwal pembayaran, dan anggaran. Cloudflare menyajikan antarmuka dan memverifikasi identitas Google. Apps Script membaca dan menulis data Google Sheets.
 
-## Konfigurasi Apps Script
+## Backend Apps Script
 
-1. Salin file di folder `apps-script` ke proyek Google Apps Script.
-2. Buka **Project Settings → Script Properties** dan isi `ATURDUIT_SHEET_ID` dengan ID spreadsheet AturDuit.
-3. Pemilik spreadsheet bisa mengelola anggota melalui aplikasi. Untuk konfigurasi awal, properti opsional `members` menerima JSON seperti `[{"email":"editor@example.com","role":"editor"}]`. Izin spreadsheet pengguna juga harus sesuai.
-4. Deploy sebagai **Web app**, dengan **Execute as → User accessing the web app**. Pilih cakupan akses sesuai pengguna yang membutuhkan aplikasi.
+1. Salin file di `apps-script` ke proyek Apps Script. Di **Project Settings → Script Properties**, isi `ATURDUIT_SHEET_ID` dengan ID spreadsheet.
+2. Simpan kunci acak 32 byte dalam format heksadesimal sebagai properti `backendBridgeKey`. Gunakan kunci yang sama sebagai secret Worker `ATURDUIT_BACKEND_KEY`.
+3. Deploy sebagai **Web app**, jalankan sebagai pemilik deployment, dan pilih akses **Anyone**. Endpoint ini memeriksa tanda tangan Worker sebelum membuka spreadsheet.
+4. Pemilik spreadsheet mengelola anggota lewat **User Access**. Untuk pengaturan awal, properti opsional `members` menerima JSON seperti `[{"email":"editor@example.com","role":"editor"}]`.
 
-Untuk memperbarui versi live dengan URL yang sama, edit deployment yang ada dan pilih **New version**. Repository ini berisi source code. Aplikasi berjalan di Google Apps Script dan antarmukanya memakai `google.script.run`.
+## Cloudflare
 
-## Frontend Cloudflare
+1. Daftarkan origin web di **Authorized JavaScript origins** pada OAuth client Google bertipe **Web application**.
+2. Isi `ATURDUIT_GOOGLE_CLIENT_ID` dengan client ID saat menjalankan `node cloudflare/build.mjs`.
+3. Isi konfigurasi Worker `GOOGLE_CLIENT_ID` dengan client ID yang sama, `ATURDUIT_BACKEND_URL` dengan URL `/exec` Apps Script, dan secret `ATURDUIT_BACKEND_KEY` dengan kunci backend.
+4. Gunakan `wrangler versions upload` dan `wrangler versions deploy` untuk merilis versi Worker.
 
-Build dengan `node cloudflare/build.mjs` dan deploy hasilnya dengan Wrangler. Build memakai HTML yang sama dengan Apps Script.
+Saat merilis versi yang memakai `getWorkspaceAccess`, perbarui deployment Apps Script terlebih dahulu, lalu rilis Worker dan build Ruang Keluarga. Uji login, peran, dan menu Donasi. Untuk rollback, kembalikan versi frontend dan Worker terlebih dahulu, lalu backend jika perlu.
 
-Untuk mengaktifkan login, isi variabel build `ATURDUIT_GOOGLE_CLIENT_ID` dan `ATURDUIT_API_DEPLOYMENT_ID`. Gunakan OAuth client tipe **Web application** dan daftarkan origin frontend di **Authorized JavaScript origins**. Deploy Apps Script sebagai **API executable**. OAuth client dan Apps Script harus memakai proyek Google Cloud standar yang sama dengan Apps Script API aktif. Frontend meminta izin Google atas nama pengguna, lalu Apps Script menerapkan peran AturDuit dan izin spreadsheet pengguna.
+## Donasi QRIS
 
-Build tanpa kedua variabel menampilkan status login belum dikonfigurasi dan tidak memuat data. Uji dengan akun yang diberi akses dan akun yang ditolak sebelum mengalihkan domain produksi.
+Simpan payload QRIS statis Serabut Store (NMID `ID1025367167661`) sebagai secret Worker `QRIS_STATIC`, lalu rilis Worker. Konverter EMVCo TLV diambil dari `serabut-web`. Nominal QRIS mengikuti nominal donasi dan gambar QR dirender di browser.
+
+Setelah rilis, buka **Settings → Donasi** dan pindai QRIS dengan aplikasi pembayaran untuk memeriksa penerima dan nominal.

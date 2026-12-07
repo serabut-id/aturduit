@@ -112,6 +112,7 @@
           <button type="button" data-auth-mode="signup_with" aria-pressed="false">Daftar</button>
         </div>
         <div id="ad-google-button" hidden></div>
+        <p id="ad-last-sign-in" hidden><span>Terakhir masuk di perangkat ini</span><time></time></p>
         <button id="ad-google-login" type="button" disabled hidden><span id="ad-google-label">Memuat AturDuit…</span></button>
         <button id="ad-retry" type="button">Coba lagi</button>
         <a id="ad-onboarding" href="/keluarga/?onboarding=1" hidden>Lanjutkan setup ruang keluarga</a>
@@ -731,6 +732,8 @@ html:has(.ad-cloud-locked) body {padding-bottom:0}
 #aturduit-preview #ad-auth-modes button {width:100%;min-height:44px;border:0;border-radius:999px;background:transparent}
 #aturduit-preview #ad-auth-modes button[aria-pressed=true] {background:var(--white);color:var(--accent)}
 #aturduit-preview .ad-locked-actions #ad-google-button {display:flex;justify-content:center;flex-basis:100%}
+#aturduit-preview #ad-last-sign-in {display:grid;gap:2px;width:min(100%,280px);padding:9px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--tint);color:var(--muted);font-size:.8rem}
+#aturduit-preview #ad-last-sign-in time {font-weight:650;color:var(--ink)}
 #aturduit-preview #ad-onboarding {display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:650}
 #aturduit-preview .ad-activity-delete {color:var(--red);background:transparent}
 #aturduit-preview #ad-yearly {border:1px solid var(--edge);border-radius:16px;padding:12px;margin-top:16px}
@@ -2120,8 +2123,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const cloudConfig = document.getElementById('ad-google-config');
   const googleConfig = cloudConfig ? JSON.parse(cloudConfig.textContent) : null;
   const googleSessionKey = 'aturduit.identitySession';
+  const lastSignInKey = 'aturduit.lastSignIn';
   let googleToken;
   let googleTokenExpiresAt = 0;
+
+  function showLastSignIn(timestamp) {
+    if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > Date.now()) return;
+    const card = get('last-sign-in');
+    const time = card.querySelector('time');
+    const date = new Date(timestamp);
+    time.dateTime = date.toISOString();
+    time.textContent = new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short'}).format(date);
+    card.hidden = false;
+  }
 
   function restoreGoogleSession() {
     try {
@@ -2215,6 +2229,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return;
     }
     message.textContent = 'Gunakan akun Google yang sudah diberi akses.';
+    try {
+      showLastSignIn(Number(localStorage.getItem(lastSignInKey)));
+    } catch {
+      // Login still works when the browser blocks local storage.
+    }
     const button = get('google-button');
     const modes = get('auth-modes');
     let renderedWidth;
@@ -2241,7 +2260,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           rememberGoogleSession(response);
           setGoogleLoading('Memuat AturDuit…');
           message.textContent = 'Memeriksa izin akses akun.';
-          load('');
+          load('',undefined,true);
         }
       });
       modes.hidden = false;
@@ -2498,10 +2517,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       get('status').textContent = 'Transaksi dihapus.';
     },get('business-delete-confirm'),get('business-delete-error'));
   });
-  function load(period,button) {
+  function load(period,button,newSignIn = false) {
     const next = ['history','budget'].includes(view) ? view : 'summary';
     remote('loadAturDuit',[],state => {
       applyState(state,period);
+      if (newSignIn && activeRole() !== 'disabled') {
+        const timestamp = Date.now();
+        showLastSignIn(timestamp);
+        try {
+          localStorage.setItem(lastSignInKey,String(timestamp));
+        } catch {
+          // The time remains available until the page closes.
+        }
+      }
       show(next);
       if (googleConfig?.readOnly) get('status').textContent = 'Pratinjau · Hanya lihat';
     },button);

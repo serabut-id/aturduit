@@ -1,3 +1,5 @@
+import { transactionRevisions, transactionUpdate } from './transaction-write.mjs';
+
 const config = JSON.parse(document.getElementById('google-config').textContent);
 const byId = id => document.getElementById(id);
 const drive = 'https://www.googleapis.com/drive/v3';
@@ -14,9 +16,29 @@ let pendingTransaction;
 let editingTransaction;
 let deletingTransaction;
 const transactionTypes = ['Pemasukan', 'Pengeluaran', 'Tabungan'];
+const revisionsByEntry = new WeakMap();
 const currency = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 const transactionForm = byId('transaction-form');
 const deleteDialog = byId('delete-dialog');
+const roomNavigation = byId('room-navigation');
+
+function showRoomView(view) {
+  byId('family-dashboard').hidden = view === 'settings';
+  byId('workspace-tools').hidden = view !== 'settings';
+  document.querySelector('.balance').hidden = view !== 'home';
+  byId('history-title').textContent = view === 'history' ? 'Riwayat transaksi' : 'Transaksi terbaru';
+  for (const button of roomNavigation.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.roomView === view));
+  }
+}
+
+roomNavigation.addEventListener('click', event => {
+  const button = event.target.closest('[data-room-view]');
+  if (!button || busy) return;
+  closeTransactionForm();
+  showRoomView(button.dataset.roomView);
+  button.focus();
+});
 
 function closeTransactionForm() {
   editingTransaction = undefined;
@@ -28,6 +50,8 @@ function closeTransactionForm() {
 function show(screen) {
   const target = byId(screen);
   const entering = target.hidden;
+  roomNavigation.hidden = screen !== 'workspace';
+  if (screen === 'workspace' && entering) showRoomView('home');
   for (const name of ['login', 'setup', 'workspace']) byId(name).hidden = name !== screen;
   if (entering) {
     const heading = target.querySelector('h1');
@@ -58,7 +82,11 @@ async function request(url, options = {}) {
     error.status = response.status;
     throw error;
   }
-  if (!response.ok) throw new Error('Google belum bisa memproses permintaan. Coba lagi.');
+  if (!response.ok) {
+    const error = new Error('Google belum bisa memproses permintaan. Coba lagi.');
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 
@@ -142,6 +170,19 @@ async function readTransactions(file) {
   return data.values || [];
 }
 
+async function readTransactionSnapshot(file) {
+  if (config.readOnly || !file.capabilities.canEdit) return { rows: await readTransactions(file) };
+  const spreadsheet = await request(sheets + '/' + encodeURIComponent(file.id) +
+    '?fields=sheets(properties(sheetId,title)),namedRanges(namedRangeId,name,range)');
+  const ledger = spreadsheet.sheets?.find(item => item.properties.title === 'Transaksi');
+  if (!ledger) throw new Error('Tab Transaksi tidak ditemukan.');
+  const sheetId = ledger.properties.sheetId ?? 0;
+  const revisions = transactionRevisions(spreadsheet.namedRanges || [],sheetId);
+  const rows = await readTransactions(file);
+  rows.forEach((entry,index)=>revisionsByEntry.set(entry,revisions.get(index+1)));
+  return {rows,sheetId};
+}
+
 function transactionAction(label, description, handler) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -206,7 +247,7 @@ async function open(id) {
   }
   const [acl, rows] = await Promise.all([
     file.ownedByMe ? permissions(file.id) : null,
-    readTransactions(file)
+    readTransactionSnapshot(file).then(snapshot=>snapshot.rows)
   ]);
   if (current?.id !== file.id) {
     pendingTransaction = undefined;
@@ -257,11 +298,21 @@ async function loadExistingWorkspace() {
   return { name: data.workspaceNames.family, email: data.email.toLowerCase() };
 }
 
+function labelWorkspace(control, name, description) {
+  const copy = document.createElement('span');
+  const label = document.createElement('strong');
+  const detail = document.createElement('small');
+  label.textContent = name;
+  detail.textContent = description;
+  copy.append(label, detail);
+  control.append(byId('space-icon').content.cloneNode(true), copy);
+}
+
 function existingWorkspaceRow() {
   const row = document.createElement('li');
   const link = document.createElement('a');
   link.href = config.dashboardPath;
-  link.textContent = existingWorkspace.name;
+  labelWorkspace(link, existingWorkspace.name, 'Keuangan keluarga dan usaha');
   row.append(link);
   return row;
 }
@@ -284,7 +335,7 @@ async function listFamilies() {
       const row = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = file.name;
+      labelWorkspace(button, file.name, 'Ruang di Google Drive');
       button.addEventListener('click', () => run(button, () => open(file.id), 'Membuka ruang keluarga…'));
       row.append(button);
       rows.push(row);
@@ -428,21 +479,38 @@ byId('cancel-transaction').addEventListener('click', () => {
 });
 
 async function updateTransaction(file, original, next) {
-  const rows = await readTransactions(file);
-  const matches = rows.flatMap((entry, index) => entry[6] === original[6] ? [index] : []);
-  if (matches.length !== 1 || JSON.stringify(rows[matches[0]]) !== JSON.stringify(original)) {
+  const {rows,sheetId} = await readTransactionSnapshot(file);
+  const index = unchangedTransaction(rows,original);
+  if (index < 0) {
     renderTransactions(rows);
     throw new Error('Transaksi sudah berubah. Muat ulang dan pilih transaksi lagi.');
   }
-  const row = matches[0] + 2;
-  await request(transactionPath(file) + 'Transaksi!A' + row + ':H' + row + '?valueInputOption=RAW', {
-    method: 'PUT', body: { values: [next] }
-  });
+  const requests = await transactionUpdate(sheetId,index+1,original,next,revisionsByEntry.get(original));
+  try {
+    await request(sheets + '/' + encodeURIComponent(file.id) + ':batchUpdate', {body:{requests}});
+  } catch (error) {
+    if (error.status === 400) {
+      const latest = await readTransactionSnapshot(file);
+      if (unchangedTransaction(latest.rows,original) < 0) {
+        renderTransactions(latest.rows);
+        throw new Error('Transaksi sudah berubah. Muat ulang dan pilih transaksi lagi.');
+      }
+    }
+    throw error;
+  }
+}
+
+function unchangedTransaction(rows, original) {
+  const matches = rows.flatMap((entry,index)=>entry[6] === original[6] ? [index] : []);
+  if (matches.length !== 1) return -1;
+  const [index] = matches;
+  return JSON.stringify(rows[index]) === JSON.stringify(original) &&
+    revisionsByEntry.get(rows[index])?.namedRangeId === revisionsByEntry.get(original)?.namedRangeId ? index : -1;
 }
 
 async function reloadAfterWrite(file, message) {
   try {
-    renderTransactions(await readTransactions(file));
+    renderTransactions((await readTransactionSnapshot(file)).rows);
     return message;
   } catch {
     return message + ' Muat ulang Aktivitas untuk melihat hasilnya.';

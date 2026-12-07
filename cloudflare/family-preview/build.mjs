@@ -21,6 +21,7 @@ await writeFile(output + '/index.html', markup.replace('<!-- google-config -->',
   clientId, pickerKey, projectNumber: clientId.split('-')[0], dashboardPath, readOnly: migrationPreview
 })).replace('<!-- google-mark -->', googleMark));
 await cp(directory + '/app.mjs', output + '/app.mjs');
+await cp(directory + '/transaction-write.mjs', output + '/transaction-write.mjs');
 await cp('cloudflare/icons/aturduit-192.png', output + '/logo.png');
 
 if (migrationPreview) {

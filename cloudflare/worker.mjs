@@ -96,17 +96,27 @@ async function api(request, env) {
   try {
     const method = donation ? 'getWorkspaceAccess' : data.method;
     const args = donation ? [] : data.args;
-    const payload = JSON.stringify({email,method,args,time:Date.now()});
     const key = await crypto.subtle.importKey(
       'raw',encoder.encode(env.ATURDUIT_BACKEND_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']
     );
-    const signed = new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(payload)));
-    const signature = Array.from(signed, byte=>byte.toString(16).padStart(2,'0')).join('');
-    const response = await fetch(env.ATURDUIT_BACKEND_URL,{
-      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({payload,signature})
-    });
-    if (!response.ok) throw new Error('Apps Script unavailable');
-    const result = await response.json();
+    async function callBackend(action, parameters) {
+      const payload = JSON.stringify({email,method:action,args:parameters,time:Date.now()});
+      const signed = new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(payload)));
+      const signature = Array.from(signed, byte=>byte.toString(16).padStart(2,'0')).join('');
+      const response = await fetch(env.ATURDUIT_BACKEND_URL,{
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({payload,signature})
+      });
+      if (!response.ok) throw new Error('Apps Script unavailable');
+      return response.json();
+    }
+    let result = await callBackend(method,args);
+    if (method === 'getWorkspaceAccess' && !result.ok && result.error === 'Aksi tidak tersedia.') {
+      result = await callBackend('loadAturDuit',[]);
+      if (result.ok) {
+        const {role,email,workspaceNames} = result.data;
+        result.data = {role,email,workspaceNames:{family:workspaceNames?.family}};
+      }
+    }
     if (!result.ok) return respond(400,{error:result.error || 'Permintaan tidak dapat diproses.'});
     if (!donation) return respond(200,{data:result.data});
     if (!['owner','editor'].includes(result.data?.role)) {

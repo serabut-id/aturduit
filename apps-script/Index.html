@@ -76,6 +76,7 @@
       <p id="ad-plan-detail-date" class="ad-muted"></p>
       <dl id="ad-plan-detail-values"></dl>
       <p id="ad-plan-detail-state"></p>
+      <p id="ad-plan-next" class="ad-muted" hidden></p>
       <div id="ad-plan-detail-actions"></div>
     </dialog>
     <dialog id="ad-expense-sheet" class="ad-bottom-sheet" aria-labelledby="ad-expense-title">
@@ -206,7 +207,8 @@
           </form>
           <div class="ad-budget-filter" role="group" aria-label="Filter status tagihan">
             <button type="button" data-plan-filter="all" aria-pressed="true">Semua</button>
-            <button type="button" data-plan-filter="unpaid" aria-pressed="false">Belum dibayar</button>
+            <button type="button" data-plan-filter="unpaid" aria-pressed="false">Belum lunas</button>
+            <button type="button" data-plan-filter="partial" aria-pressed="false">Dibayar sebagian</button>
             <button type="button" data-plan-filter="overdue" aria-pressed="false">Terlambat</button>
             <button type="button" data-plan-filter="paid" aria-pressed="false">Sudah dibayar</button>
           </div>
@@ -852,6 +854,9 @@ html,body {background:#efedf0}
 #aturduit-preview .ad-plan-row b {font-size:.82rem;font-variant-numeric:tabular-nums}
 #aturduit-preview .ad-plan-row small {font-weight:500}
 #aturduit-preview .ad-plan-row small[data-overdue=true] {color:var(--red)}
+#aturduit-preview .ad-plan-amount {display:grid;gap:2px;text-align:right}
+#aturduit-preview .ad-plan-shortfall {color:#8c243f}
+#aturduit-preview #ad-plan-next {margin-top:10px;padding-top:10px;border-top:1px solid var(--edge)}
 #aturduit-preview .ad-plan-chevron {width:7px;height:7px;border-right:1.5px solid var(--muted);border-top:1.5px solid var(--muted);transform:rotate(45deg)}
 #aturduit-preview #ad-plan-detail-values {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px;background:#f7f3f6;border-radius:14px;padding:10px}
 #aturduit-preview #ad-plan-detail-actions {display:flex;gap:8px;margin-top:14px}
@@ -1087,6 +1092,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       button.setAttribute('aria-pressed',String(button.dataset.budgetTab === tab));
     });
   }
+  const planStatusLabels = {paid:'Sudah dibayar',partial:'Dibayar sebagian',unpaid:'Belum dibayar'};
   function planDetails(plan) {
     const paid = planPayments.get(plan.id) || 0;
     const left = Math.max(0,plan.amount-paid);
@@ -1160,8 +1166,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function planCards(matches) {
     const groups = new Map();
     for (const plan of matches) {
-      const {left,overdue} = planDetails(plan);
+      const {left,status,overdue} = planDetails(plan);
       if ((planFilter === 'paid' && left) || (planFilter === 'unpaid' && !left) ||
+          (planFilter === 'partial' && status !== 'partial') ||
           (planFilter === 'overdue' && (!left || !overdue))) continue;
       const category = plan.category || 'Tanpa kategori';
       if (!groups.has(category)) groups.set(category,[]);
@@ -1175,15 +1182,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const remaining = items.reduce((amount,plan)=>amount+planDetails(plan).left,0);
       header.append(el('h3',category),el('small',remaining ? fmt.format(remaining)+' tersisa' : 'Sudah dibayar'));
       const list = el('ul','');
-      const seriesRows = new Map();
-      for (const entry of items) {
-        const key = entry.seriesId || entry.id;
-        const previous = seriesRows.get(key);
-        if (!previous || (planDetails(previous).left === 0 && planDetails(entry).left > 0)) {
-          seriesRows.set(key,entry);
-        }
-      }
-      list.append(...[...seriesRows.values()].map(compactPlanRow));
+      list.append(...items.map(compactPlanRow));
       card.append(header,list);
       return card;
     });
@@ -1232,12 +1231,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         identity.append(el('small','Jatuh tempo '+date+(repeat === 'once' ? '' : ' · '+repeatLabels[repeat])));
         if (plan.end) identity.append(el('small','Selesai '+new Date(plan.end+'T00:00:00Z').toLocaleDateString('id-ID',{timeZone:'UTC'})));
         const amountText = status === 'partial'
-          ? fmt.format(left)+' sisa dari '+fmt.format(plan.amount)
+          ? 'Kurang '+fmt.format(left)+' dari '+fmt.format(plan.amount)
           : fmt.format(status === 'paid' ? paid : plan.amount);
         identity.append(el('small',amountText));
         const right = document.createElement('span');
         right.className = 'ad-plan-state';
-        const state = el('small',{paid:'Sudah dibayar',partial:'Dibayar sebagian',unpaid:'Belum dibayar'}[status]);
+        const state = el('small',planStatusLabels[status]);
         state.className = 'ad-bill-state';
         state.dataset.status = status;
         right.append(state);
@@ -1261,21 +1260,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const button = el('button','');
     button.type = 'button';
     button.setAttribute('aria-haspopup','dialog');
-    const {status,overdue} = planDetails(plan);
-    const series = occurrences(plans.find(item=>item.id===(plan.seriesId || plan.id)) || plan,month.value);
-    const monthTotal = series.reduce((total,entry)=>total+entry.amount,0);
+    const {left,status,overdue} = planDetails(plan);
+    const series = plans.find(item=>item.id===(plan.seriesId || plan.id)) || plan;
     const date = shortDate.format(new Date(plan.due+'T00:00:00Z'));
     const name = el('span','');
     name.append(el('strong',plan.name));
-    const metadata = el('small',overdue && status!=='paid' ? date+' · Terlambat' :
-      date+' · '+({paid:'Sudah dibayar',partial:'Dibayar sebagian',unpaid:'Belum dibayar'}[status]));
-    metadata.dataset.overdue = String(overdue && status!=='paid');
-    name.append(metadata);
-    const amount = el('b',fmt.format(monthTotal));
-    const schedule = planRepeat(plan);
-    if (schedule !== 'once') {
-      name.append(el('small',series.length+' jadwal bulan ini'));
-      amount.setAttribute('aria-label','Total bulan ini '+fmt.format(monthTotal));
+    name.append(el('small',date+' · '+planStatusLabels[status]));
+    if (overdue && left) {
+      const timing = el('small','Terlambat');
+      timing.dataset.overdue = 'true';
+      name.append(timing);
+    }
+    const amount = el('span','');
+    amount.className = 'ad-plan-amount';
+    amount.append(el('b',fmt.format(plan.amount)));
+    if (status === 'partial') {
+      const remaining = el('small','Kurang '+fmt.format(left));
+      remaining.className = 'ad-plan-shortfall';
+      amount.append(remaining);
     }
     const chevron = el('span','');
     chevron.className='ad-plan-chevron';
@@ -1286,7 +1288,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return item;
   }
   function openPlanDetail(plan,series) {
-    const {paid,left,status,overdue} = planDetails(plan);
+    const {paid,left,status,timing} = planDetails(plan);
     const date = shortDate.format(new Date(plan.due+'T00:00:00Z'));
     const sheet = get('plan-detail');
     get('plan-detail-title').textContent = plan.name;
@@ -1298,21 +1300,38 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       cell.append(el('dt',label),el('dd',fmt.format(value)));
       return cell;
     }));
-    const state = el('span',overdue && status!=='paid'?'Lewat jatuh tempo':
-      ({paid:'Sudah dibayar',partial:'Dibayar sebagian',unpaid:'Belum dibayar'}[status]));
+    const state = el('span',planStatusLabels[status]);
     state.className='ad-bill-state';
     state.dataset.status=status;
     get('plan-detail-state').replaceChildren(state);
+    if (timing) get('plan-detail-state').append(document.createTextNode(' · '+timing));
+    const next = get('plan-next');
+    next.hidden = true;
+    if (repeat === 'weekly' || repeat === 'biweekly') {
+      const nextDue = new Date(Date.parse(plan.due)+(repeat === 'weekly' ? 7 : 14)*dayMs);
+      const nextDate = nextDue.toISOString().slice(0,10);
+      const upcoming = occurrences(series,nextDate.slice(0,7)).find(entry=>entry.due===nextDate);
+      if (upcoming) {
+        const detail = planDetails(upcoming);
+        next.textContent = 'Jadwal berikutnya '+shortDate.format(nextDue)+' · '+planStatusLabels[detail.status]+
+          (detail.status === 'partial' ? ' · Kurang '+fmt.format(detail.left) : '');
+        next.hidden = false;
+      }
+    }
     const actions = get('plan-detail-actions');
     actions.replaceChildren();
-    if (series.length > 1) {
+    const datesInMonth = occurrences(series,month.value);
+    if (datesInMonth.length > 1) {
       const dates = el('select','');
       dates.setAttribute('aria-label','Pilih tanggal jatuh tempo untuk pembayaran');
-      dates.replaceChildren(...series.map(entry=>new Option(
+      dates.replaceChildren(...datesInMonth.map(entry=>new Option(
         shortDate.format(new Date(entry.due+'T00:00:00Z')),entry.id
       )));
       dates.value = plan.id;
-      dates.addEventListener('change',()=>openPlanDetail(series.find(entry=>entry.id===dates.value),series));
+      dates.addEventListener('change',()=>{
+        openPlanDetail(datesInMonth.find(entry=>entry.id===dates.value),series);
+        actions.querySelector('select').focus();
+      });
       actions.append(dates);
     }
     if (canEdit()) {
@@ -2457,10 +2476,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return;
     }
     const entry = {...data,amount,id:editing?.id ?? '',rev:editing?.rev ?? ''};
+    const fromBills = returnView === 'budget' && Boolean(entry.plan);
     save('transaction',entry,() => {
-      show('history');
+      show(fromBills ? 'budget' : 'history');
       get('status').textContent = 'Transaksi disimpan.';
-    },entry.date.slice(0,7));
+    },fromBills ? month.value : entry.date.slice(0,7));
   });
   onSave(businessForm,()=>{
     const data = Object.fromEntries(new FormData(businessForm));

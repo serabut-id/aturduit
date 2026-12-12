@@ -21,12 +21,12 @@
         <button id="ad-refresh" type="button" aria-label="Muat ulang" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M7 7a7 7 0 0 1 12 3M5 14a7 7 0 0 0 12 3"/></svg></button>
         <button id="ad-profile" type="button" aria-label="Buka profil" aria-haspopup="dialog" aria-controls="ad-profile-sheet" hidden><span id="ad-profile-initial" aria-hidden="true"></span></button>
       </div>
-      <button class="ad-settings-back" id="ad-workspace-back" type="button" aria-label="Kembali ke pengaturan" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-      <button class="ad-settings-back" id="ad-donation-back" type="button" aria-label="Kembali ke pengaturan" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-      <button class="ad-settings-back" type="button" hidden id="ad-about-back" aria-label="Kembali ke pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-      <button class="ad-settings-back" type="button" hidden id="ad-setting-back" aria-label="Kembali ke pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-      <button class="ad-settings-back" type="button" hidden id="ad-access-back" aria-label="Kembali ke pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-      <button class="ad-settings-back" id="ad-transaction-back" type="button" aria-label="Kembali" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+      <button class="ad-settings-back" id="ad-workspace-back" type="button" aria-label="Kembali ke pengaturan" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>
+      <button class="ad-settings-back" id="ad-donation-back" type="button" aria-label="Kembali ke pengaturan" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>
+      <button class="ad-settings-back" type="button" hidden id="ad-about-back" aria-label="Kembali ke pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>
+      <button class="ad-settings-back" type="button" hidden id="ad-setting-back" aria-label="Kembali ke pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>
+      <button class="ad-settings-back" type="button" hidden id="ad-access-back" aria-label="Kembali ke pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>
+      <button class="ad-settings-back" id="ad-transaction-back" type="button" aria-label="Kembali" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>
       <strong id="ad-header-title" hidden></strong>
       <input id="ad-plan-search" type="search" aria-label="Cari nama atau kategori tagihan" placeholder="Cari nama atau kategori" autocomplete="off" hidden>
       <input id="ad-history-search" type="search" aria-label="Cari transaksi bulan ini" placeholder="Cari nama tagihan atau catatan" autocomplete="off" hidden>
@@ -744,10 +744,12 @@ html:has(.ad-cloud-locked) body {padding-bottom:0}
 #aturduit-preview #ad-plan-list .ad-user-actions button {min-height:44px;padding:4px 10px;border-color:transparent;color:var(--accent)}
 #aturduit-preview #ad-plan-list .ad-user-actions button:last-child:not(:first-child) {background:var(--tint)}
 #aturduit-preview #ad-overview-bills .ad-plan-state {text-align:right}
-#aturduit-preview.ad-workspace-page .ad-header {justify-content:flex-start}
-#aturduit-preview .ad-settings-back {order:-2;width:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:transparent}
+#aturduit-preview.ad-workspace-page .ad-header {justify-content:flex-start;flex-wrap:nowrap;gap:8px;padding-block:calc(8px + env(safe-area-inset-top)) 8px}
+#aturduit-preview.ad-workspace-page #ad-header-title {min-width:0;overflow-wrap:anywhere}
+#aturduit-preview .ad-settings-back {order:-2;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--tint);color:#8c243f}
+#aturduit-preview .ad-settings-back:focus-visible {outline-offset:1px}
 
-#aturduit-preview .ad-settings-back svg {width:16px;height:16px}
+#aturduit-preview .ad-settings-back svg {width:19px;height:19px}
 #aturduit-preview #ad-auth-modes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,280px);gap:4px;padding:3px;border-radius:999px;background:var(--tint)}
 #aturduit-preview #ad-auth-modes button {width:100%;min-height:44px;border:0;border-radius:999px;background:transparent}
 #aturduit-preview #ad-auth-modes button[aria-pressed=true] {background:var(--white);color:var(--accent)}

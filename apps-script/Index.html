@@ -45,7 +45,7 @@
     </dialog>
 
     <dialog id="ad-workspace-sheet" class="ad-bottom-sheet" aria-labelledby="ad-workspace-title">
-      <div class="ad-profile-heading"><h2 id="ad-workspace-title">Ruang keuangan</h2><button type="button" data-close-dialog>Tutup</button></div>
+      <div class="ad-profile-heading"><h2 id="ad-workspace-title">Ruang keuangan</h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <div class="ad-workspace-options">
         <button type="button" data-workspace="summary" aria-pressed="true"><span class="ad-workspace-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg></span><span><strong>Keluarga</strong><small>Keuangan rumah tangga</small></span></button>
         <button type="button" data-workspace="business" aria-pressed="false"><span class="ad-workspace-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-2-5H5zM5 9v11h14V9m-9 11v-6h4v6"/></svg></span><span><strong>Serabut Store</strong><small>Keuangan usaha</small></span></button>
@@ -54,7 +54,7 @@
       <button type="button" data-cloud-family class="ad-workspace-directory" hidden>Semua ruang keuangan</button>
     </dialog>
     <dialog id="ad-loan-sheet" class="ad-bottom-sheet" aria-labelledby="ad-loan-title">
-      <div class="ad-profile-heading"><h2 id="ad-loan-title">Pinjaman usaha</h2><button type="button" data-close-dialog>Tutup</button></div>
+      <div class="ad-profile-heading"><h2 id="ad-loan-title">Pinjaman usaha</h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <div class="ad-workspace-options">
         <button type="button" data-business-add="borrow">Terima pinjaman</button>
         <button type="button" data-business-add="repay">Bayar pinjaman</button>
@@ -71,11 +71,11 @@
       </div>
     </dialog>
     <dialog id="ad-legal-sheet" class="ad-bottom-sheet" aria-labelledby="ad-legal-title">
-      <div class="ad-profile-heading"><h2 id="ad-legal-title"></h2><button type="button" data-close-dialog>Tutup</button></div>
+      <div class="ad-profile-heading"><h2 id="ad-legal-title"></h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <iframe title="Dokumen AturDuit" sandbox></iframe>
     </dialog>
     <dialog id="ad-plan-detail" class="ad-bottom-sheet" aria-labelledby="ad-plan-detail-title">
-      <div class="ad-profile-heading"><h2 id="ad-plan-detail-title"></h2><button type="button" data-close-dialog>Tutup</button></div>
+      <div class="ad-profile-heading"><h2 id="ad-plan-detail-title"></h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <p id="ad-plan-detail-date" class="ad-muted"></p>
       <dl id="ad-plan-detail-values"></dl>
       <p id="ad-plan-detail-state"></p>
@@ -83,12 +83,12 @@
       <div id="ad-plan-detail-actions"></div>
     </dialog>
     <dialog id="ad-expense-sheet" class="ad-bottom-sheet" aria-labelledby="ad-expense-title">
-      <div class="ad-profile-heading"><h2 id="ad-expense-title">Cari pengeluaran</h2><button type="button" data-close-dialog>Tutup</button></div>
+      <div class="ad-profile-heading"><h2 id="ad-expense-title">Cari pengeluaran</h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <label>Cari tagihan atau kategori<input id="ad-expense-search" type="search" placeholder="Contoh: SPP" autocomplete="off" autofocus></label>
       <ul id="ad-expense-results"></ul>
     </dialog>
     <dialog id="ad-insight-sheet" class="ad-bottom-sheet" aria-labelledby="ad-insight-title">
-      <div class="ad-profile-heading"><h2 id="ad-insight-title"></h2><button type="button" data-close-dialog>Tutup</button></div>
+      <div class="ad-profile-heading"><h2 id="ad-insight-title"></h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <p id="ad-insight-summary" class="ad-muted"></p>
       <ul id="ad-insight-details"></ul>
     </dialog>
@@ -236,13 +236,13 @@
       <button id="ad-business-delete" type="button" class="ad-logout" hidden>Hapus</button>
     </form>
     <dialog id="ad-transaction-delete-sheet" class="ad-bottom-sheet" aria-labelledby="ad-transaction-delete-title">
-      <div class="ad-profile-heading"><h2 id="ad-transaction-delete-title">Hapus transaksi?</h2><button type="button" data-close-dialog aria-label="Tutup">Tutup</button></div>
+      <div class="ad-profile-heading"><h2 id="ad-transaction-delete-title">Hapus transaksi?</h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <p id="ad-transaction-delete-copy"></p>
       <p id="ad-transaction-delete-error" role="alert"></p>
       <div class="ad-confirm-actions"><button id="ad-transaction-delete-cancel" type="button" autofocus>Batal</button><button id="ad-transaction-delete-confirm" type="button" class="ad-logout">Hapus</button></div>
     </dialog>
     <dialog id="ad-business-delete-sheet" class="ad-bottom-sheet" aria-labelledby="ad-business-delete-title">
-      <div class="ad-profile-heading"><h2 id="ad-business-delete-title">Hapus transaksi usaha?</h2><button type="button" data-close-dialog aria-label="Tutup">Tutup</button></div>
+      <div class="ad-profile-heading"><h2 id="ad-business-delete-title">Hapus transaksi usaha?</h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <p id="ad-business-delete-copy"></p>
       <p id="ad-business-delete-error" role="alert"></p>
       <div class="ad-confirm-actions"><button type="button" id="ad-business-delete-cancel" autofocus>Batal</button><button type="button" id="ad-business-delete-confirm" class="ad-logout">Hapus</button></div>
@@ -535,7 +535,7 @@ html:has(.ad-cloud-locked) body {padding-bottom:0}
 #aturduit-preview #ad-google-login[aria-busy=true] .ad-google-mark {display:none}
 #aturduit-preview .ad-header-actions {display:flex;align-items:center;gap:7px}
 #aturduit-preview .ad-brand {display:flex;align-items:center;gap:8px;color:var(--accent);font-size:1.2rem;letter-spacing:-.04em}
-#aturduit-preview :is(#ad-refresh,#ad-profile,#ad-profile-close) {display:grid;place-items:center;width:48px;padding:0;border:0;border-radius:50%;color:var(--accent)}
+#aturduit-preview :is(#ad-refresh,#ad-profile,#ad-profile-close,.ad-dialog-close) {display:grid;place-items:center;width:48px;padding:0;border:0;border-radius:50%;color:var(--accent)}
 #aturduit-preview #ad-profile,#aturduit-preview #ad-profile-avatar {background:var(--tint);color:var(--accent);font-weight:750}
 #aturduit-preview #ad-refresh svg {width:20px;height:20px}
 #aturduit-preview #ad-refresh[aria-busy=true] svg {animation:ad-save-spin .75s linear infinite}
@@ -548,7 +548,7 @@ html:has(.ad-cloud-locked) body {padding-bottom:0}
 #aturduit-preview .ad-profile-heading,#aturduit-preview .ad-profile-account {display:flex;align-items:center;gap:8px}
 #aturduit-preview .ad-profile-heading {justify-content:space-between}
 #aturduit-preview .ad-profile-heading h2 {font-size:1.15rem}
-#aturduit-preview #ad-profile-close {background:#f8edf2}
+#aturduit-preview :is(#ad-profile-close,.ad-dialog-close) {flex:none;background:#f8edf2}
 #aturduit-preview .ad-profile-account {margin-top:8px;padding:10px;border-radius:12px;background:#faf4f7}
 #aturduit-preview .ad-profile-account div {flex:1;min-width:0;overflow-wrap:anywhere;font-size:.88rem}
 #aturduit-preview .ad-profile-account p {color:var(--muted);font-size:.75rem}
@@ -2222,11 +2222,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     today = state.today;
     role = state.role;
     get('profile-email').textContent = state.email || '';
-    get('profile-initial').textContent = (state.email || '').slice(0,1).toUpperCase();
+    const profileName = state.profileName || state.email || '';
+    get('profile-initial').textContent = Array.from(profileName)[0]?.toUpperCase() || '';
     get('profile-avatar').textContent = get('profile-initial').textContent;
     get('profile-role').textContent = roles[role].label;
     get('settings-profile').hidden = !state.email;
-    get('settings-email').textContent = state.email || '';
+    get('settings-email').textContent = profileName;
     get('settings-initial').textContent = get('profile-initial').textContent;
     get('settings-role').textContent = roles[role].label;
     get('profile').hidden = !state.email;
@@ -2857,6 +2858,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       dialog.showModal();
     });
   });
+  const closeIcon = get('profile-close').firstElementChild;
+  root.querySelectorAll('.ad-dialog-close').forEach(button=>button.append(closeIcon.cloneNode(true)));
   root.querySelectorAll('.ad-bottom-sheet').forEach(dialog=>{
     dialog.querySelector('[data-close-dialog]').addEventListener('click',()=>dialog.close());
     dialog.addEventListener('cancel',event=>{

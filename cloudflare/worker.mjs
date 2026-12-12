@@ -36,7 +36,8 @@ async function googleIdentity(token, clientId) {
       identity.email_verified !== true || typeof identity.email !== 'string') return null;
   const email = identity.email.toLowerCase();
   if (!email.endsWith('@gmail.com') && identity.hd !== email.split('@')[1]) return null;
-  return email;
+  const name = typeof identity.name === 'string' ? identity.name.trim().slice(0,120) : '';
+  return {email,name};
 }
 
 function respond(status, data) {
@@ -68,13 +69,14 @@ async function api(request, env) {
     return respond(403,{error:'Permintaan ditolak.'});
   }
   const token = request.headers.get('Authorization')?.match(/^Bearer ([\w.-]{1,4096})$/)?.[1];
-  let email;
+  let identity;
   try {
-    email = token && await googleIdentity(token,env.GOOGLE_CLIENT_ID);
+    identity = token && await googleIdentity(token,env.GOOGLE_CLIENT_ID);
   } catch {
     return respond(401,{error:'Sesi Google tidak dapat diverifikasi.'});
   }
-  if (!email) return respond(401,{error:'Masuk kembali dengan Google.'});
+  if (!identity) return respond(401,{error:'Masuk kembali dengan Google.'});
+  const {email,name} = identity;
   let data;
   try {
     const body = await readBody(request);
@@ -118,7 +120,12 @@ async function api(request, env) {
       }
     }
     if (!result.ok) return respond(400,{error:result.error || 'Permintaan tidak dapat diproses.'});
-    if (!donation) return respond(200,{data:result.data});
+    if (!donation) {
+      if (name && result.data?.email === email && method !== 'getWorkspaceAccess') {
+        result.data.profileName = name;
+      }
+      return respond(200,{data:result.data});
+    }
     if (!['owner','editor'].includes(result.data?.role)) {
       return respond(403,{error:'Akun ini tidak punya akses ke menu Donasi.'});
     }

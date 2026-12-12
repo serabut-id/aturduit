@@ -646,6 +646,8 @@ html:has(.ad-cloud-locked) body {padding-bottom:0}
 #aturduit-preview #ad-setting-menu {display:grid;margin:8px 0 14px}
 #aturduit-preview #ad-setting-menu button {display:flex;justify-content:space-between;align-items:center;border-radius:0;border:0;border-bottom:1px solid var(--edge);text-align:left;padding-inline:0}
 #aturduit-preview #ad-status:not(:empty) {padding:5px 18px 9px;font-size:.8rem;color:var(--muted)}
+#aturduit-preview .ad-save-error {display:grid;gap:8px;padding:12px;border:1px solid var(--edge);border-radius:12px;background:var(--tint);color:var(--red)}
+#aturduit-preview .ad-save-error button {justify-self:start;color:var(--ink)}
 #aturduit-preview nav {
   position:fixed;inset-inline:0;bottom:0;z-index:1;width:min(100%,460px);margin-inline:auto;background:var(--white);border-top:1px solid var(--edge);
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:6px 9px calc(6px + env(safe-area-inset-bottom));
@@ -685,6 +687,8 @@ html:has(.ad-cloud-locked) body {padding-bottom:0}
 #aturduit-preview .ad-workspace-directory {margin-top:8px;width:100%}
 #aturduit-preview .ad-workspace-directory:not(.ad-primary) {color:var(--accent)}
 #aturduit-preview #ad-workspaces span:last-child {color:var(--accent)}
+#aturduit-preview #ad-workspace-sheet .ad-profile-heading {margin-bottom:12px}
+#aturduit-preview #ad-workspace-sheet .ad-workspace-options {gap:8px}
 #aturduit-preview .ad-workspace-options {display:grid;gap:6px}
 #aturduit-preview .ad-workspace-options button {text-align:left}
 #aturduit-preview .ad-workspace-options button[aria-pressed=true] {background:var(--tint);color:var(--accent)}
@@ -1000,6 +1004,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return node;
   };
   function show(next) {
+    root.querySelector('.ad-save-error')?.remove();
     document.getElementById('ad-splash').hidden = true;
     root.hidden = false;
     if (activeRole() === 'disabled') next = 'locked';
@@ -2286,7 +2291,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     if (response.status === 401) throw expiredGoogleSession();
     const result = await response.json();
-    if (!response.ok || !result.data) throw new Error(result.error || 'Data AturDuit gagal dimuat.');
+    if (!response.ok || !result.data) {
+      const error = new Error(result.error || 'Data AturDuit gagal dimuat.');
+      error.rejected = response.status >= 400 && response.status < 500;
+      throw error;
+    }
     return result.data;
   }
   function setGoogleLoading(label = '') {
@@ -2376,17 +2385,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return;
     }
     busy = true;
+    root.querySelector('.ad-save-error')?.remove();
     root.inert = true;
-    const buttonLabel = button?.textContent;
     const deleteControls = dialogError ? [...button.closest('dialog').querySelectorAll('button')] : [];
     for (const control of deleteControls) control.disabled = true;
     if (dialogError) dialogError.textContent = '';
     if (button) {
       button.disabled = true;
       button.setAttribute('aria-busy','true');
-      if (method !== 'loadAturDuit') button.textContent = dialogError ? 'Menghapus…' : 'Menyimpan…';
     }
-    get('status').textContent = method === 'loadAturDuit' ? (view === 'locked' ? '' : 'Memuat…') : 'Menyimpan…';
+    get('status').textContent = method === 'loadAturDuit' && view !== 'locked' ? 'Memuat…' : '';
     function finish() {
       busy = false;
       root.inert = false;
@@ -2395,7 +2403,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (button) {
         button.disabled = false;
         button.removeAttribute('aria-busy');
-        if (method !== 'loadAturDuit') button.textContent = buttonLabel;
       }
     }
     rpc(method, args).then(state => {
@@ -2417,6 +2424,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           ? 'Akun Google ini belum terhubung ke dashboard utama. Kalau ini akun baru, buat ruang keluarga dan pilih siapa yang boleh mengaksesnya.'
           : error.message || 'Data gagal dimuat.';
       } else {
+        if (!dialogError && button?.matches('form button[type="submit"]')) {
+          const notice = el('div','');
+          notice.className = 'ad-save-error';
+          const message = el('p',error.rejected
+            ? error.message || 'Data gagal disimpan.'
+            : 'Hasil penyimpanan belum bisa dikonfirmasi. Periksa data terbaru sebelum mencoba lagi agar tidak tercatat dua kali.');
+          message.setAttribute('role','alert');
+          notice.append(message);
+          if (error.rejected) {
+            const retry = el('button','Coba lagi');
+            retry.type = 'button';
+            retry.addEventListener('click',()=>button.click());
+            notice.append(retry);
+          }
+          button.before(notice);
+          (notice.querySelector('button') || button).focus();
+          return;
+        }
         const errorTarget = dialogError || (view === 'workspace-settings' ? get('workspace-error') : get('status'));
         errorTarget.textContent = error.message || 'Data gagal disimpan.';
         button?.focus();

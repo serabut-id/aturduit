@@ -74,14 +74,6 @@
       <div class="ad-profile-heading"><h2 id="ad-legal-title"></h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <iframe title="Dokumen AturDuit" sandbox></iframe>
     </dialog>
-    <dialog id="ad-plan-detail" class="ad-bottom-sheet" aria-labelledby="ad-plan-detail-title">
-      <div class="ad-profile-heading"><h2 id="ad-plan-detail-title"></h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
-      <p id="ad-plan-detail-date" class="ad-muted"></p>
-      <dl id="ad-plan-detail-values"></dl>
-      <p id="ad-plan-detail-state"></p>
-      <p id="ad-plan-next" class="ad-muted" hidden></p>
-      <div id="ad-plan-detail-actions"></div>
-    </dialog>
     <dialog id="ad-expense-sheet" class="ad-bottom-sheet" aria-labelledby="ad-expense-title">
       <div class="ad-profile-heading"><h2 id="ad-expense-title">Cari pengeluaran</h2><button type="button" class="ad-dialog-close" data-close-dialog aria-label="Tutup"></button></div>
       <label>Cari tagihan atau kategori<input id="ad-expense-search" type="search" placeholder="Contoh: SPP" autocomplete="off" autofocus></label>
@@ -887,9 +879,12 @@ html,body {background:#efedf0}
 #aturduit-preview .ad-plan-shortfall {color:#8c243f}
 #aturduit-preview #ad-plan-next {margin-top:10px;padding-top:10px;border-top:1px solid var(--edge)}
 #aturduit-preview .ad-plan-chevron {width:7px;height:7px;border-right:1.5px solid var(--muted);border-top:1.5px solid var(--muted);transform:rotate(45deg)}
-#aturduit-preview #ad-plan-detail-values {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px;background:#f7f3f6;border-radius:14px;padding:10px}
-#aturduit-preview #ad-plan-detail-actions {display:flex;gap:8px;margin-top:14px}
-#aturduit-preview #ad-plan-detail-actions button {min-width:84px}
+#aturduit-preview .ad-inline-actions {display:flex;flex-wrap:wrap;gap:8px}
+#aturduit-preview .ad-limit-card .ad-activity-detail {grid-column:1/-1}
+#aturduit-preview .ad-plan-row .ad-activity-detail {margin:0 0 8px}
+#aturduit-preview .ad-plan-row button[aria-expanded=true] .ad-plan-chevron {transform:rotate(135deg)}
+#aturduit-preview .ad-plan-row .ad-inline-actions button {display:block;width:auto;min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:11px;text-align:center}
+#aturduit-preview .ad-plan-row .ad-inline-actions .ad-primary {background:var(--accent);color:var(--white);border-color:var(--accent)}
 
 #aturduit-preview .ad-rank-tabs {border-radius:999px;background:#eee6ec;padding:4px;gap:4px}
 #aturduit-preview .ad-rank-tabs button {min-height:44px;border-radius:999px;font-size:.82rem}
@@ -913,7 +908,6 @@ html,body {background:#efedf0}
 #aturduit-preview .ad-plan-row:last-child {border-bottom:0}
 #aturduit-preview #ad-budget-list>.ad-limit-card {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:10px 11px 12px}
 #aturduit-preview .ad-limit-copy {min-width:0;overflow-wrap:anywhere}
-#aturduit-preview .ad-limit-edit {justify-self:end;min-height:44px;padding-inline:9px;color:var(--accent);border-radius:999px;white-space:nowrap}
 #aturduit-preview .ad-limit-card .ad-budget-track {grid-column:1/-1;margin-top:3px}
 
 #aturduit-preview :is(#ad-summary,#ad-business) .ad-balance {
@@ -1289,7 +1283,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     item.className = 'ad-plan-row';
     const button = el('button','');
     button.type = 'button';
-    button.setAttribute('aria-haspopup','dialog');
     const {left,status,overdue} = planDetails(plan);
     const series = plans.find(item=>item.id===(plan.seriesId || plan.id)) || plan;
     const date = shortDate.format(new Date(plan.due+'T00:00:00Z'));
@@ -1313,78 +1306,80 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     chevron.className='ad-plan-chevron';
     chevron.setAttribute('aria-hidden','true');
     button.append(name,amount,chevron);
-    button.addEventListener('click',()=>openPlanDetail(plan,series));
-    item.append(button);
+    const detail = planBreakdown(plan,series);
+    connectBreakdown(button,detail,'plan-'+plan.id);
+    item.append(button,detail);
     return item;
   }
-  function openPlanDetail(plan,series) {
+  function connectBreakdown(button,detail,id) {
+    detail.id = 'ad-breakdown-'+id;
+    detail.hidden = true;
+    button.setAttribute('aria-controls',detail.id);
+    button.setAttribute('aria-expanded','false');
+    button.addEventListener('click',()=>{
+      detail.hidden = !detail.hidden;
+      button.setAttribute('aria-expanded',String(!detail.hidden));
+    });
+  }
+  function breakdown(entries) {
+    const detail = el('div','');
+    detail.className = 'ad-activity-detail';
+    const list = el('dl','');
+    for (const [label,value] of entries) {
+      const item = el('div','');
+      item.append(el('dt',label),el('dd',value));
+      list.append(item);
+    }
+    detail.append(list);
+    return detail;
+  }
+  function planBreakdown(plan,series) {
     const {paid,left,status,timing} = planDetails(plan);
-    const date = shortDate.format(new Date(plan.due+'T00:00:00Z'));
-    const sheet = get('plan-detail');
-    get('plan-detail-title').textContent = plan.name;
     const repeat = planRepeat(plan);
-    const end = plan.end ? ' · Selesai '+shortDate.format(new Date(plan.end+'T00:00:00Z')) : '';
-    get('plan-detail-date').textContent = 'Jatuh tempo '+date+(repeat==='once'?'':' · '+repeatLabels[repeat])+end;
-    get('plan-detail-values').replaceChildren(...[['Total tagihan',plan.amount],['Sudah dibayar',paid],['Sisa tagihan',left]].map(([label,value])=>{
-      const cell = el('div','');
-      cell.append(el('dt',label),el('dd',fmt.format(value)));
-      return cell;
-    }));
+    const detail = breakdown([
+      ['Total tagihan',fmt.format(plan.amount)],
+      ['Sudah dibayar',fmt.format(paid)],
+      ['Sisa tagihan',fmt.format(left)],
+      ['Pengulangan',repeatLabels[repeat]],
+      ...(plan.end ? [['Tanggal selesai',shortDate.format(new Date(plan.end+'T00:00:00Z'))]] : [])
+    ]);
     const state = el('span',planStatusLabels[status]);
-    state.className='ad-bill-state';
-    state.dataset.status=status;
-    get('plan-detail-state').replaceChildren(state);
-    if (timing) get('plan-detail-state').append(document.createTextNode(' · '+timing));
-    const next = get('plan-next');
-    next.hidden = true;
+    state.className = 'ad-bill-state';
+    state.dataset.status = status;
+    const statusLine = el('p','');
+    statusLine.append(state);
+    if (timing) statusLine.append(document.createTextNode(' · '+timing));
+    detail.append(statusLine);
     if (repeat === 'weekly' || repeat === 'biweekly') {
       const nextDue = new Date(Date.parse(plan.due)+(repeat === 'weekly' ? 7 : 14)*dayMs);
       const nextDate = nextDue.toISOString().slice(0,10);
       const upcoming = occurrences(series,nextDate.slice(0,7)).find(entry=>entry.due===nextDate);
       if (upcoming) {
-        const detail = planDetails(upcoming);
-        next.textContent = 'Jadwal berikutnya '+shortDate.format(nextDue)+' · '+planStatusLabels[detail.status]+
-          (detail.status === 'partial' ? ' · Kurang '+fmt.format(detail.left) : '');
-        next.hidden = false;
+        const next = planDetails(upcoming);
+        detail.append(el('p','Jadwal berikutnya '+shortDate.format(nextDue)+' · '+planStatusLabels[next.status]+
+          (next.status === 'partial' ? ' · Kurang '+fmt.format(next.left) : '')));
       }
     }
-    const actions = get('plan-detail-actions');
-    actions.replaceChildren();
-    const datesInMonth = occurrences(series,month.value);
-    if (datesInMonth.length > 1) {
-      const dates = el('select','');
-      dates.setAttribute('aria-label','Pilih tanggal jatuh tempo untuk pembayaran');
-      dates.replaceChildren(...datesInMonth.map(entry=>new Option(
-        shortDate.format(new Date(entry.due+'T00:00:00Z')),entry.id
-      )));
-      dates.value = plan.id;
-      dates.addEventListener('change',()=>{
-        openPlanDetail(datesInMonth.find(entry=>entry.id===dates.value),series);
-        actions.querySelector('select').focus();
-      });
-      actions.append(dates);
-    }
     if (canEdit()) {
-      const edit = el('button','Ubah');
-      edit.type='button';
-      edit.addEventListener('click',()=>{
-        sheet.close();
-        openPlanForm(plans.find(item=>item.id===(plan.seriesId || plan.id)));
-      });
+      const actions = el('div','');
+      actions.className = 'ad-inline-actions';
+      const edit = el('button','Ubah tagihan');
+      edit.type = 'button';
+      edit.addEventListener('click',()=>openPlanForm(series));
       actions.append(edit);
       if (left>0) {
-        const pay=el('button','Catat pembayaran');
-        pay.type='button';
-        pay.className='ad-primary';
+        const pay = el('button','Catat pembayaran');
+        pay.type = 'button';
+        pay.className = 'ad-primary';
         pay.addEventListener('click',()=>{
-          sheet.close();
           if (plan.workspace === 'business') openBusinessForm('repay',null,plan);
           else open(null,plan);
         });
         actions.append(pay);
       }
+      detail.append(actions);
     }
-    if (!sheet.open) sheet.showModal();
+    return detail;
   }
   function syncBudgetAmount() {
     budgetAmount.value = formatAmount(budgetStore().get(month.value)?.get(budgetCategory.value));
@@ -1423,11 +1418,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       status.className = 'ad-budget-state';
       status.dataset.status = state;
       line.append(el('strong',name),status,el('small',limit === undefined ? fmt.format(spent)+' terpakai' : fmt.format(spent)+' / '+fmt.format(limit)));
-      li.append(line);
-      if (canEdit() && choices.includes(name)) {
-        edit.className = 'ad-limit-edit';
-        li.append(edit);
-      }
+      const toggle = el('button','');
+      toggle.type = 'button';
+      toggle.className = 'ad-activity-edit ad-activity-toggle';
+      toggle.setAttribute('aria-label','Rincian '+name);
+      toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+      const detail = breakdown([
+        ['Pengeluaran',fmt.format(spent)],
+        ['Batas bulanan',limit === undefined ? 'Belum diatur' : fmt.format(limit)],
+        ...(limit === undefined ? [] : [[spent > limit ? 'Lewat batas' : 'Sisa anggaran',fmt.format(Math.abs(limit-spent))]])
+      ]);
+      if (canEdit() && choices.includes(name)) detail.append(edit);
+      connectBreakdown(toggle,detail,'limit-'+encodeURIComponent(name));
+      li.append(line,toggle);
       if (limit !== undefined) {
         const track = document.createElement('div');
         track.className = 'ad-budget-track';
@@ -1438,6 +1441,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         track.append(bar);
         li.append(track);
       }
+      li.append(detail);
       return li;
     });
     list.replaceChildren(...(cards.length ? cards : [el('li','Tidak ada kategori yang cocok.')]));
@@ -2223,8 +2227,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (state.refreshRequired) return;
     today = state.today;
     role = state.role;
-    get('profile-email').textContent = state.email || '';
     const profileName = state.profileName || state.email || '';
+    get('profile-email').textContent = profileName;
     get('profile-initial').textContent = Array.from(profileName)[0]?.toUpperCase() || '';
     get('profile-avatar').textContent = get('profile-initial').textContent;
     get('profile-role').textContent = roles[role].label;

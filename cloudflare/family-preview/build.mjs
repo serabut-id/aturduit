@@ -13,7 +13,7 @@ await mkdir(output, { recursive: true });
 const template = await readFile(directory + '/index.html', 'utf8');
 const markup = dashboardPath
   ? template.replace('<small>Pratinjau</small><!-- dashboard-link -->',
-      '<a href="' + dashboardPath + '">Dashboard utama</a>')
+      '<a href="' + dashboardPath + '">‹ Beranda</a>')
   : template;
 const app = await readFile('apps-script/Index.html', 'utf8');
 const googleMark = app.match(/<svg\b[^>]*class="ad-google-mark"[^>]*>[\s\S]*?<\/svg>/)?.[0] || '';

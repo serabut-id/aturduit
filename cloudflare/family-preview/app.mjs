@@ -9,6 +9,7 @@ const spreadsheetMime = 'application/vnd.google-apps.spreadsheet';
 const roles = { owner: 'Pemilik', reader: 'Hanya lihat', writer: 'Bisa edit' };
 const fileFields = 'id,name,mimeType,trashed,ownedByMe,capabilities(canEdit),appProperties';
 let token;
+let openCreate = !config.readOnly && new URLSearchParams(location.search).get('buat') === '1';
 let existingWorkspace;
 let current;
 let busy = false;
@@ -347,11 +348,15 @@ async function listFamilies() {
   byId('family-welcome').hidden = rows.length > 0 || config.readOnly;
   const createPanel = byId('create-panel');
   createPanel.hidden = !token || config.readOnly;
-  createPanel.open = rows.length === 0;
+  createPanel.open = openCreate || rows.length === 0;
   byId('manage').toggleAttribute('inert', Boolean(config.readOnly));
   pickerButton.hidden = !token || !config.pickerKey;
   byId('connect-drive').hidden = Boolean(token);
   show('setup');
+  if (openCreate && token) {
+    openCreate = false;
+    byId('create').elements.name.focus();
+  }
 }
 
 const signIn = byId('sign-in');
@@ -372,6 +377,7 @@ function connectDrive(button) {
     client_id: config.clientId,
     scope,
     include_granted_scopes: false,
+    ...(existingWorkspace?.email && { login_hint: existingWorkspace.email }),
     callback(response) {
       if (!response.access_token || !oauth.hasGrantedAllScopes(response, scope)) {
         byId('status').textContent = 'Izin Google Drive diperlukan untuk membuka ruang keluarga.';
@@ -383,7 +389,7 @@ function connectDrive(button) {
     error_callback() {
       byId('status').textContent = 'Jendela Google ditutup atau gagal dibuka. Coba lagi.';
     }
-  }).requestAccessToken({ prompt: 'select_account' });
+  }).requestAccessToken({ prompt: existingWorkspace?.email ? '' : 'select_account' });
 }
 signIn.addEventListener('click', () => connectDrive(signIn));
 byId('connect-drive').addEventListener('click', event => connectDrive(event.currentTarget));

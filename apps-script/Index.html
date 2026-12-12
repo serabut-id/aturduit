@@ -227,6 +227,8 @@
       <div class="ad-heading-row"><h2 id="ad-business-form-title">Catat transaksi usaha</h2><button id="ad-business-cancel" type="button">Batal</button></div>
       <label class="ad-amount">Nominal (Rp)<input name="amount" inputmode="numeric" placeholder="0" required></label>
       <label id="ad-business-category-label">Kategori<select name="category" required></select></label>
+      <label id="ad-business-plan-label" hidden>Jadwal cicilan<select name="plan" disabled></select></label>
+      <button id="ad-business-schedule" type="button" hidden>Atur jadwal cicilan</button>
       <label>Tanggal<input name="date" type="date" required></label>
       <label>Catatan (opsional)<input name="note" maxlength="80"></label>
       <p id="ad-business-hint" class="ad-muted" hidden></p>
@@ -1043,10 +1045,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     get('active-workspace').textContent = workspaceName;
     get('rows').hidden = business;
     get('business-activity').hidden = !business;
-    get('budget-tabs').hidden = business;
     get('limit-add').hidden = !canEdit();
     if (next !== 'budget') setLimitForm(false);
-    if (business) selectBudgetTab('limits');
     (next === 'history' && business ? get('business-activity') : get('business-history')).before(get('business-actions'));
     (business ? get('business-history-title') : get('rank-heading')).before(get('yearly'));
     get('workspace-sheet').close();
@@ -1157,7 +1157,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return item ? [item] : [];
   }
   function monthlyPlans(period) {
-    return plans.flatMap(plan => occurrences(plan,period)).sort((a,b) => a.due.localeCompare(b.due));
+    return plans.filter(plan=>(plan.workspace || 'family')===activeWorkspace).flatMap(plan => occurrences(plan,period)).sort((a,b) => a.due.localeCompare(b.due));
   }
   let allOverviewBills = false;
   let planFilter = 'all';
@@ -1210,7 +1210,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function renderPlans(cash) {
     const visible = monthlyPlans(month.value);
-    const average = plans.reduce((sum,plan) => {
+    const average = plans.filter(plan=>(plan.workspace || 'family')===activeWorkspace).reduce((sum,plan) => {
       const period = month.value;
       if (period < plan.due.slice(0,7) || (plan.end && period > plan.end.slice(0,7))) return sum;
       return sum+plan.amount*(annualOccurrences[planRepeat(plan)] || 0)/12;
@@ -1367,7 +1367,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const pay=el('button','Catat pembayaran');
         pay.type='button';
         pay.className='ad-primary';
-        pay.addEventListener('click',()=>{sheet.close();open(null,plan);});
+        pay.addEventListener('click',()=>{
+          sheet.close();
+          if (plan.workspace === 'business') openBusinessForm('repay',null,plan);
+          else open(null,plan);
+        });
         actions.append(pay);
       }
     }
@@ -1554,9 +1558,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     hint.hidden = businessKind !== 'transfer';
     hint.textContent = 'Saldo usaha pada tanggal ini: '+fmt.format(businessCash(businessField('date').value,editingBusiness?.id))+'. Catat setelah uang benar-benar ditransfer.';
   }
-  function openBusinessForm(kind,row) {
+  function updateBusinessPlan(selected = businessField('plan').value) {
+    const select = businessField('plan');
+    const category = businessField('category').value;
+    const linked = linkedPlan(selected);
+    const matches = monthlyPlans(businessField('date').value.slice(0,7)).filter(plan=>plan.category===category);
+    if (linked?.category===category && !matches.some(plan=>plan.id===selected)) matches.push(linked);
+    select.disabled = businessKind !== 'repay' || !matches.length;
+    get('business-plan-label').hidden = select.disabled;
+    select.replaceChildren(new Option('Tanpa jadwal',''),...matches.map(plan=>new Option(
+      plan.name+' · '+shortDate.format(new Date(plan.due+'T00:00:00Z')),plan.id)));
+    if (matches.some(plan=>plan.id===selected)) select.value = selected;
+  }
+  businessField('date').addEventListener('change',()=>updateBusinessPlan());
+  businessField('category').addEventListener('change',()=>updateBusinessPlan());
+  get('business-schedule').addEventListener('click',()=>{
+    show('budget');
+    selectBudgetTab('plans');
+    openPlanForm();
+  });
+  function openBusinessForm(kind,row,plan) {
     get('loan-sheet').close();
-    businessReturnView = view === 'history' ? 'history' : 'business';
+    businessReturnView = ['history','budget'].includes(view) ? view : 'business';
     businessKind = kind;
     editingBusiness = row;
     businessEntryId = row?.id || crypto.randomUUID();
@@ -1565,13 +1588,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     category.disabled = kind==='transfer';
     get('business-category-label').hidden = category.disabled;
     const values = new Set(businessCategories[kind] || []);
-    if (row?.category) values.add(row.category);
+    if (row?.category || plan?.category) values.add(row?.category || plan.category);
     category.replaceChildren(new Option('Pilih kategori',''),...[...values].map(value=>new Option(value,value)));
-    category.value = row?.category || '';
-    businessField('amount').value = formatAmount(row?.amount);
+    category.value = row?.category || plan?.category || '';
+    businessField('amount').value = formatAmount(row?.amount ?? (plan ? planDetails(plan).left : ''));
     businessField('note').value = row?.note || '';
     get('business-delete').hidden = !row;
     businessField('date').value = row?.date || (today.startsWith(month.value) ? today : month.value+'-01');
+    updateBusinessPlan(row?.plan || plan?.id || '');
+    get('business-schedule').hidden = kind !== 'repay' || Boolean(row || plan);
     businessField('amount').setCustomValidity('');
     get('business-form-title').textContent = row ? 'Ubah '+businessLabels[kind].toLowerCase() : businessLabels[kind];
     businessHint();
@@ -1914,16 +1939,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const category = get('plan-category');
     const placeholder = new Option('Pilih kategori','');
     placeholder.disabled = true;
-    const names = plan && !options.Expense.includes(plan.category) ? [...options.Expense,plan.category] : options.Expense;
+    const choices = activeWorkspace === 'business' ? businessCategories.repay || [] : options.Expense;
+    const names = plan && !choices.includes(plan.category) ? [...choices,plan.category] : choices;
     category.replaceChildren(placeholder,...names.map(name => new Option(name,name)));
     category.value = plan?.category ?? '';
     // A plan with payments keeps its category so past transactions stay linked correctly.
-    category.disabled = Boolean(plan && rows.some(row => row.plan === plan.id || row.plan?.startsWith(plan.id+'@')));
+    category.disabled = Boolean(plan && (activeWorkspace === 'business' ? businessRows : rows).some(row => row.plan === plan.id || row.plan?.startsWith(plan.id+'@')));
     get('plan-name').value = plan?.name ?? '';
     get('plan-amount').value = formatAmount(plan?.amount);
     get('plan-amount').setCustomValidity('');
     get('plan-date').value = plan?.due ?? (today.startsWith(month.value) ? today : month.value+'-01');
-    get('plan-repeat').value = plan ? planRepeat(plan) : 'once';
+    get('plan-repeat').value = plan ? planRepeat(plan) : activeWorkspace === 'business' ? 'monthly' : 'once';
     get('plan-end').value = plan?.end || '';
     updateRepeatNote();
     planForm.hidden = false;
@@ -2178,6 +2204,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
     }
     businessRows = state.business || [];
+    for (const row of businessRows) {
+      if (row.kind === 'repay' && row.plan) planPayments.set(row.plan,(planPayments.get(row.plan) || 0)+row.amount);
+    }
     businessCategories = state.businessCategories || {};
     workspaceNames = state.workspaceNames || workspaceNames;
     businessEnabled = state.businessEnabled !== false;
@@ -2488,7 +2517,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return;
     }
     const period = repeat !== 'once' && editingPlan?.due.slice(0,7) === due.slice(0,7) ? month.value : due.slice(0,7);
-    save('plan',{...details,id:editingPlan?.id ?? '',rev:editingPlan?.rev ?? ''},() => {
+    save('plan',{...details,workspace:activeWorkspace,id:editingPlan?.id ?? '',rev:editingPlan?.rev ?? ''},() => {
       closePlanForm();
       get('status').textContent = 'Jadwal disimpan.';
     },period);
@@ -2585,7 +2614,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     save('business',{...data,id:businessEntryId,kind:businessKind,category,amount,rev:editingBusiness?.rev},()=>{
       show(businessReturnView);
       get('status').textContent = businessKind==='transfer' ? 'Transfer tercatat di usaha dan pemasukan keluarga.' : 'Transaksi usaha disimpan.';
-    },data.date.slice(0,7));
+    },businessReturnView === 'budget' ? month.value : data.date.slice(0,7));
   });
   const deleteTransactionSheet = get('transaction-delete-sheet');
   let transactionToDelete;

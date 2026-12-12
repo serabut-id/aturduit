@@ -12,9 +12,11 @@ const TABLES = {
   plans: {name:'Jadwal', headers:['ID','Nama','Kategori','Jatuh tempo','Nominal','Ulang bulanan','Pengulangan','Tanggal selesai']},
   budgets: {name:'Anggaran', headers:['Bulan','Kategori','Batas']},
   businessBudgets: {name:'Anggaran Usaha', headers:['Bulan','Kategori','Batas']},
-  business: {name:'Serabut Store', headers:['Tanggal','Jenis','Kategori','Catatan','Nominal (Rp)','ID']}
+  business: {name:'Serabut Store', headers:['Tanggal','Jenis','Kategori','Catatan','Nominal (Rp)','ID','ID tagihan']}
 };
+TABLES.businessPlans = {...TABLES.plans,name:'Jadwal Usaha'};
 const LAST_TRANSACTION_ROW = 2005;
+const WRITE_VERSION = 'dashboardWriteVersion';
 
 const BACKEND_BOOTSTRAP_HASH = '';
 
@@ -100,17 +102,41 @@ function saveFor_(email,action,payload) {
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  let access;
   try {
-    const access = access_(email);
+    access = access_(email);
     if (access.role !== 'owner' && (access.role !== 'editor' || action === 'user')) {
       throw new Error('Akun ini tidak punya izin untuk mengubah data.');
     }
-    handlers[action](access,payload || {});
-    SpreadsheetApp.flush();
-    return readState_(access);
+    try {
+      handlers[action](access,payload || {});
+    } finally {
+      try {
+        SpreadsheetApp.flush();
+      } finally {
+        access.properties.setProperty(WRITE_VERSION,Utilities.getUuid());
+      }
+    }
   } finally {
     lock.releaseLock();
   }
+  const {properties} = access;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const version = properties.getProperty(WRITE_VERSION);
+      const state = readState_(access_(email));
+      // A writer may have started while reading. Validate after it releases the lock.
+      if (!lock.tryLock(1000)) continue;
+      try {
+        if (version === properties.getProperty(WRITE_VERSION)) return state;
+      } finally {
+        lock.releaseLock();
+      }
+    }
+  } catch (error) {
+    console.warn('Gagal memuat ulang dashboard setelah perubahan tersimpan.',error);
+  }
+  return {refreshRequired:true};
 }
 
 function access_(email = Session.getActiveUser().getEmail()) {
@@ -216,9 +242,9 @@ function readState_(access) {
       businessTransfer:false}];
   });
   const business = readTable_(access,'business').flatMap(record => {
-    const [date,kind,category,note,amount,id] = record;
+    const [date,kind,category,note,amount,id,plan] = record;
     if (!date || !id || !Number.isFinite(amount) || !Object.prototype.hasOwnProperty.call(BUSINESS_CATEGORIES,kind)) return [];
-    return [{id,rev:revision_(record),date:dateString_(date,access.tz),kind,category,note:String(note || ''),amount}];
+    return [{id,rev:revision_(record),date:dateString_(date,access.tz),kind,category,note:String(note || ''),amount,plan:plan || ''}];
   });
   for (const transfer of business.filter(row=>row.kind==='transfer')) {
     const id = 'usaha-'+transfer.id;
@@ -237,10 +263,11 @@ function readState_(access) {
     businessCategories:workspaces.categories,
     workspaceNames:{family:workspaces.family,business:workspaces.business},
     businessEnabled:workspaces.businessEnabled,
-    plans:readTable_(access,'plans').filter(row => row[0]).map(row => ({
+    plans:['plans','businessPlans'].flatMap(key=>readTable_(access,key).filter(row => row[0]).map(row => ({
+      workspace:key === 'businessPlans' ? 'business' : 'family',
       id:row[0],name:row[1],category:row[2],due:dateString_(row[3],access.tz),amount:row[4],
       monthly:row[5] === true,repeat:planRepeat_(row),end:dateString_(row[7],access.tz),rev:revision_(row)
-    })),
+    }))),
     budgets:budgetRows_(access,'budgets'),
     businessBudgets:budgetRows_(access,'businessBudgets'),
     users:access.role === 'owner' ? [{email:access.owner,name:'Saya',role:'owner'},...access.users] : []
@@ -372,7 +399,12 @@ function saveBusiness_(access,payload) {
   const rows = readTable_(access,'business');
   const index = rows.findIndex(row=>row[5]===id);
   const existing = rows[index];
-  const same = existing && existing[1]===kind && existing[2]===category && existing[4]===amount &&
+  const plan = payload.plan ?? existing?.[6] ?? '';
+  if (plan && (typeof plan !== 'string' || kind !== 'repay' ||
+    !readTable_(access,'businessPlans').some(row=>validPlanLink_(row,plan,category,access.tz)))) {
+    throw new Error('Jadwal pinjaman tidak cocok dengan pembayaran ini.');
+  }
+  const same = existing && (existing[6] || '')===plan && existing[1]===kind && existing[2]===category && existing[4]===amount &&
     dateString_(existing[0],access.tz)===payload.date && String(existing[3] || '')===note;
   if (payload.rev && !same) checkRevision_(existing,payload.rev);
   if (existing && (existing[1]!==kind || (!payload.rev && !same))) {
@@ -392,8 +424,9 @@ function saveBusiness_(access,payload) {
   const tab = getTable_(access,'business');
   const row = existing ? index+2 : tab.getLastRow()+1;
   if (row > tab.getMaxRows()) tab.insertRowsAfter(tab.getMaxRows(),1);
-  const range = tab.getRange(row,1,1,6);
-  if (!same) range.setValues([[date,kind,category,safeNote,amount,id]]);
+  const range = tab.getRange(row,1,1,7);
+  if (!tab.getRange('G1').getValue()) tab.getRange('G1').setValue('ID tagihan');
+  if (!same) range.setValues([[date,kind,category,safeNote,amount,id,plan]]);
   if (!ledger) return;
   try {
     ledger.getRange(familyRow,1,1,8).setValues([[date,'Pemasukan','',BUSINESS_TRANSFER_SOURCE,safeNote,amount,'usaha-'+id,'']]);
@@ -422,7 +455,7 @@ function deleteBusiness_(access,payload) {
   const existing = rows[index];
   checkRevision_(existing,rev);
   const mirror = existing[1] === 'transfer' ? transactionRows_(access).findIndex(row=>row[6]==='usaha-'+id) : -1;
-  const range = getTable_(access,'business').getRange(index+2,1,1,6);
+  const range = getTable_(access,'business').getRange(index+2,1,1,7);
   range.clearContent();
   if (mirror < 0) return;
   try {
@@ -443,24 +476,30 @@ function savePlan_(access,payload) {
   if (!['once','weekly','biweekly','monthly','yearly'].includes(repeat)) throw new Error('Pilih pengulangan yang valid.');
   const end = repeat !== 'once' && payload.end ? date_(payload.end,access.tz) : '';
   if (end && end < due) throw new Error('Tanggal selesai harus sama atau setelah jatuh tempo pertama.');
-  const rows = readTable_(access,'plans');
+  const workspace = payload.workspace ?? 'family';
+  if (!['family','business'].includes(workspace)) throw new Error('Ruang keuangan tidak valid.');
+  const business = workspace === 'business';
+  const key = business ? 'businessPlans' : 'plans';
+  const choices = business ? workspaceSettings_(access).categories.repay : choices_(access).Expense;
+  const rows = readTable_(access,key);
   const index = payload.id ? rows.findIndex(row => row[0] === payload.id) : -1;
   if (payload.id) checkRevision_(rows[index],payload.rev);
-  if (!choices_(access).Expense.includes(category) && rows[index]?.[2] !== category) throw new Error('Pilih kategori pengeluaran.');
+  if (!choices.includes(category) && rows[index]?.[2] !== category) throw new Error('Pilih kategori pengeluaran.');
   const record = [payload.id || Utilities.getUuid(),name,category,due,amount,repeat === 'monthly',repeat,end];
   if (index >= 0) {
-    const payments = transactionRows_(access).filter(row => linkedToPlan_(row[7],payload.id));
+    const payments = (business ? readTable_(access,'business').map(row=>row[6]) : transactionRows_(access).map(row=>row[7]))
+      .filter(link=>linkedToPlan_(link,payload.id));
     if (rows[index][2] !== category && payments.length) {
       throw new Error('Kategori tagihan yang sudah punya pembayaran tidak bisa diganti.');
     }
     const previousRepeat = planRepeat_(rows[index]);
     const moved = dateString_(rows[index][3],access.tz) !== payload.due;
     if (payments.length && ((previousRepeat !== 'once' && (previousRepeat !== repeat || moved)) ||
-      payments.some(row => !validPlanLink_(record,row[7],category,access.tz)))) {
+      payments.some(link => !validPlanLink_(record,link,category,access.tz)))) {
       throw new Error('Jadwal ini sudah punya pembayaran. Pilih tanggal selesai setelah pembayaran terakhir.');
     }
   }
-  const table = getTable_(access,'plans');
+  const table = getTable_(access,key);
   if (!table.getRange('G1').getValue()) table.getRange('F1:H1').setValues([TABLES.plans.headers.slice(5)]).setFontWeight('bold');
   table.getRange(index < 0 ? table.getLastRow()+1 : index+2,1,1,record.length).setValues([record]);
 }

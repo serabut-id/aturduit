@@ -18,6 +18,8 @@ AturDuit mencatat transaksi, tabungan, jadwal pembayaran, dan anggaran. Cloudfla
 
 Saat merilis versi yang memakai `getWorkspaceAccess`, perbarui deployment Apps Script terlebih dahulu, lalu rilis Worker dan build Ruang Keluarga. Uji login, peran, dan menu Donasi. Untuk rollback, kembalikan versi frontend dan Worker terlebih dahulu, lalu backend jika perlu.
 
+Jalankan `node --test tests/concurrent-saves.test.mjs` sebelum rilis. Setelah build Ruang Keluarga diperbarui, muat ulang tab yang masih terbuka agar semua editor memakai pemeriksaan revisi yang sama. Ruang Keluarga menyimpan revisi transaksi sebagai named range berawalan `AturDuitTxn_` dan `AturDuitLegacy_`. Pemeriksaan ini berlaku untuk penyimpanan melalui aplikasi.
+
 ## Donasi QRIS
 
 Simpan payload QRIS statis Serabut Store (NMID `ID1025367167661`) sebagai secret Worker `QRIS_STATIC`, lalu rilis Worker. Konverter EMVCo TLV diambil dari `serabut-web`. Nominal QRIS mengikuti nominal donasi dan gambar QR dirender di browser.

@@ -1,3 +1,4 @@
+import { dashboardHtml } from '../dashboard/build.mjs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const live = process.argv.includes('--live');
@@ -15,7 +16,7 @@ const markup = dashboardPath
   ? template.replace('<small>Pratinjau</small><!-- dashboard-link -->',
       '<a href="' + dashboardPath + '">‹ Beranda</a>')
   : template;
-const app = await readFile('apps-script/Index.html', 'utf8');
+const app = await dashboardHtml();
 const googleMark = app.match(/<svg\b[^>]*class="ad-google-mark"[^>]*>[\s\S]*?<\/svg>/)?.[0] || '';
 await writeFile(output + '/index.html', markup.replace('<!-- google-config -->', JSON.stringify({
   clientId, pickerKey, projectNumber: clientId.split('-')[0], dashboardPath, readOnly: migrationPreview
@@ -37,3 +38,6 @@ if (migrationPreview) {
       '</head>'
     ].join('\n')));
 }
+await cp(directory + '/service.mjs', output + '/service.mjs');
+await cp('cloudflare/pages/teras', output + '/teras', { recursive: true });
+if (migrationPreview) await cp('cloudflare/pages/teras', output + '/dashboard/teras', { recursive: true });

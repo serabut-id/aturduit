@@ -11,9 +11,9 @@
 <style>
 :root {
   color-scheme:only light;
-  --white:#fff; --surface:#f7f4f6; --ink:#241c24; --muted:#665c66;
-  --accent:#ac2337; --tint:#fae9ee; --edge:#ebe3e8; --red:#a01b30;
-  background:#efedf0; color:var(--ink); font:400 1rem/1.45 system-ui,-apple-system,sans-serif;
+  --white:#fff; --surface:#f7f8f2; --ink:#241c24; --muted:#665c66;
+  --accent:#073f3c; --tint:#e1f0e8; --edge:#dce5dd; --red:#a01b30;
+  background:#f7f8f2; color:var(--ink); font:400 1rem/1.45 system-ui,-apple-system,sans-serif;
 }
 * {box-sizing:border-box}
 body {margin:0;padding:0 0 env(safe-area-inset-bottom)}
@@ -90,7 +90,7 @@ a {color:var(--accent);text-underline-offset:3px}
 @media(max-width:480px) {body {padding:0} main {border:0;border-radius:0;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}}
 #family-dashboard {display:grid;gap:12px}
 .balance {display:grid;gap:8px;border:1px solid var(--edge);border-radius:24px;background:var(--white);padding:16px}
-.balance strong {font-size:clamp(1.85rem,7vw,2.35rem);letter-spacing:-.04em;line-height:1.15;color:#8c243f;overflow-wrap:anywhere}
+.balance strong {font-size:clamp(1.85rem,7vw,2.35rem);letter-spacing:-.04em;line-height:1.15;color:#073f3c;overflow-wrap:anywhere}
 .balance dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;background:var(--tint);border-radius:12px;padding:9px}
 .balance dt,.balance h2 {font-size:.8rem;color:var(--muted)}
 .balance dd {margin:2px 0 0;font-size:.88rem;font-weight:650;overflow-wrap:anywhere}
@@ -109,19 +109,21 @@ details.card[open] {display:grid}
 details.card summary {font-size:.9rem;font-weight:650;cursor:pointer;min-height:44px;padding:12px 0}
 details.card[open] summary {margin-bottom:10px}
 </style>
+<link rel="stylesheet" href="./teras/theme.css">
+<script type="module" src="./teras/sky.js"></script>
 </head>
 <body>
 <main>
-<header><img src="./logo.png" width="36" height="36" alt=""><strong>AturDuit</strong><small>Pratinjau</small><!-- dashboard-link --></header>
+<header><img src="./teras/sun.svg" width="36" height="36" alt=""><strong>AturDuit</strong><small>Pratinjau</small><!-- dashboard-link --></header>
 <p id="status" role="status"></p>
 <section id="login">
-<h1>Ruang keuangan</h1>
-<p>Lanjutkan dengan Google untuk membuka ruang yang tersimpan di Drive.</p>
+<h1>Catat uang bersama</h1>
+<p>Masuk untuk membuat ruang keluarga atau membuka catatan yang sudah ada di Google Drive.</p>
 <button id="sign-in" type="button"><!-- google-mark -->Lanjutkan dengan Google</button>
 <a id="open-existing-login" class="text-action" hidden>Buka dashboard utama</a>
 </section>
 <section id="setup" hidden>
-<h1>Ruang keuangan</h1>
+<h1>Pilih ruang keluarga</h1>
 <p id="family-welcome" hidden>Buat ruang keluarga untuk mulai mencatat. Kamu bisa mengundang anggota setelah ruang dibuat.</p>
 <ul class="card" id="families" aria-label="Daftar ruang keuangan"></ul>
 <button id="connect-drive" type="button" hidden>Hubungkan Google Drive</button>
@@ -134,7 +136,7 @@ details.card[open] summary {margin-bottom:10px}
 </form>
 </details>
 <div class="actions">
-<button id="open-shared" type="button">Buka ruang undangan</button>
+<button id="open-shared" type="button">Buka ruang yang dibagikan</button>
 <button id="sign-out" type="button">Keluar</button>
 </div>
 </section>
@@ -146,7 +148,7 @@ details.card[open] summary {margin-bottom:10px}
 <strong id="balance"></strong>
 <dl><div><dt>Pemasukan</dt><dd id="income"></dd></div><div><dt>Pengeluaran</dt><dd id="expense"></dd></div><div><dt>Tabungan</dt><dd id="savings"></dd></div></dl>
 </div>
-<button id="add-transaction" type="button" class="primary" aria-controls="transaction-form" aria-expanded="false" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah transaksi</button>
+<button id="add-transaction" type="button" class="primary" aria-controls="transaction-form" aria-expanded="false" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Catat transaksi</button>
 <form id="transaction-form" class="card" hidden>
 <h2 id="transaction-title">Tambah transaksi</h2>
 <label>Jenis <select name="type" required><option>Pemasukan</option><option>Pengeluaran</option><option>Tabungan</option></select></label>
@@ -177,7 +179,7 @@ details.card[open] summary {margin-bottom:10px}
 <h2>Anggota keluarga</h2>
 <ul id="members" aria-label="Anggota keluarga"></ul>
 <form id="invite">
-<label>Email Google <input name="email" type="email" required placeholder="anggota@example.com"></label>
+<label>Email Google anggota <input name="email" type="email" required placeholder="anggota@example.com"></label>
 <fieldset><legend>Izin akses</legend>
 <label class="option"><input name="role" type="radio" value="reader" checked><span>Hanya lihat<small>Bisa buka dan membaca data.</small></span></label>
 <label class="option"><input name="role" type="radio" value="writer"><span>Bisa edit<small>Bisa mengubah data di spreadsheet.</small></span></label>

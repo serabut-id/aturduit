@@ -9,6 +9,7 @@ const BUSINESS_CATEGORIES = {
 };
 const BUSINESS_TRANSFER_SOURCE = 'Usaha: Serabut Store';
 const TABLES = {
+  wallets: {name:'AturDuit Dompet v1', headers:['ID','Tanggal','Jenis','Dompet','Rupiah','Catatan JSON']},
   plans: {name:'Jadwal', headers:['ID','Nama','Kategori','Jatuh tempo','Nominal','Ulang bulanan','Pengulangan','Tanggal selesai']},
   budgets: {name:'Anggaran', headers:['Bulan','Kategori','Batas']},
   businessBudgets: {name:'Anggaran Usaha', headers:['Bulan','Kategori','Batas']},
@@ -94,7 +95,7 @@ function saveAturDuit(action, payload) {
 
 function saveFor_(email,action,payload) {
   const handlers = {
-    transaction:saveTransaction_, deleteTransaction:deleteTransaction_, plan:savePlan_, budget:saveBudget_,
+    wallet:saveWallet_, transaction:saveTransaction_, deleteTransaction:deleteTransaction_, plan:savePlan_, budget:saveBudget_,
     option:saveOption_, deleteOption:deleteOption_, user:saveUser_, business:saveBusiness_, deleteBusiness:deleteBusiness_, workspaces:saveWorkspaces_
   };
   if (typeof action !== 'string' || !Object.prototype.hasOwnProperty.call(handlers,action)) {
@@ -182,6 +183,14 @@ function workspaceSettings_(access) {
 }
 
 function saveWorkspaces_(access,payload) {
+  const current = workspaceSettings_(access);
+  const family = name_(payload.family,40);
+  const business = name_(payload.business,40);
+  const businessEnabled = typeof payload.businessEnabled === 'boolean' ? payload.businessEnabled : current.businessEnabled;
+  if (access.role !== 'owner' && (access.role !== 'editor' || family !== current.family ||
+      business !== current.business || businessEnabled !== current.businessEnabled)) {
+    throw new Error('Hanya pemilik yang bisa mengganti nama atau mengaktifkan dan menonaktifkan ruang.');
+  }
   const categories = {};
   for (const kind of ['income','expense','borrow','repay','lend','collect']) {
     const values = String(payload[kind] || '').split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
@@ -189,8 +198,7 @@ function saveWorkspaces_(access,payload) {
     categories[kind] = [...new Set(values.map(value=>name_(value,60)))];
   }
   access.properties.setProperty('workspaceSettings',JSON.stringify({
-    family:name_(payload.family,40),business:name_(payload.business,40),categories,
-    businessEnabled:typeof payload.businessEnabled === 'boolean' ? payload.businessEnabled : workspaceSettings_(access).businessEnabled
+    family,business,categories,businessEnabled
   }));
 }
 
@@ -260,6 +268,7 @@ function readState_(access) {
     options:choices_(access),
     rows,
     business,
+    walletEvents:readWallets_(access),
     businessCategories:workspaces.categories,
     workspaceNames:{family:workspaces.family,business:workspaces.business},
     businessEnabled:workspaces.businessEnabled,
@@ -416,7 +425,7 @@ function saveBusiness_(access,payload) {
   if (kind === 'transfer' && !same) {
     const cash = rows.filter(row=>row[5]!==id && row[0] && dateString_(row[0],access.tz)<=payload.date)
       .reduce((sum,row)=>sum+(businessCashSign_(row[1])*Number(row[4] || 0)),0);
-    if (amount > cash) throw new Error('Nominal transfer melebihi saldo usaha pada tanggal itu.');
+    if (amount > cash + walletSnapshot_({walletEvents:readWallets_(access)},payload.date).business) throw new Error('Nominal transfer melebihi saldo usaha pada tanggal itu.');
   }
   const familyRow = kind === 'transfer' ? familyTransferRow_(access,id) : 0;
   const ledger = familyRow ? access.sheet.getSheetByName('Transaksi') : null;
@@ -588,4 +597,96 @@ function saveUser_(access,payload) {
   if (existing) existing.role = payload.role;
   else access.users.push({email,role:payload.role});
   access.properties.setProperty('members',JSON.stringify(access.users));
+}
+
+// BEGIN WALLET DOMAIN
+// One event represents both legs. Legacy mirror rows are projections only.
+function walletSnapshot_(state, through) {
+  const s = {family:0,business:0,saved:0,capital:0,income:0,expense:0,
+    owed:{family:0,business:0}, debt:{family:0,business:0}, receivable:{family:0,business:0}};
+  const period = through.slice(0,7);
+  function apply(wallet,kind,amount,date) {
+    if (date > through) return;
+    const other = wallet === 'family' ? 'business' : 'family';
+    switch (kind) {
+      case 'income': s[wallet]+=amount; if(date.startsWith(period)) s.income+=amount; break;
+      case 'expense': s[wallet]-=amount; if(date.startsWith(period)) s.expense+=amount; break;
+      case 'withdraw': s.saved-=amount; s[wallet]+=amount; break;
+      case 'save': s.saved+=amount; s[wallet]-=amount; break;
+      case 'borrow': s.debt[wallet]+=amount; s[wallet]+=amount; break;
+      case 'repay': s.debt[wallet]-=amount; s[wallet]-=amount; break;
+      case 'lend': s.receivable[wallet]+=amount; s[wallet]-=amount; break;
+      case 'collect': s.receivable[wallet]-=amount; s[wallet]+=amount; break;
+      case 'transfer': case 'capital': case 'loan': case 'return':
+        s[wallet]-=amount;
+        s[other]+=amount;
+        if(kind==='capital') s.capital+=amount;
+        if(kind==='loan') s.owed[other]+=amount;
+        if(kind==='return') s.owed[wallet]-=amount;
+        break;
+      default: throw new Error('Jenis catatan dompet tidak dikenal.');
+    }
+  }
+  for (const r of state.rows || []) {
+    if (!r.businessTransfer) apply('family',r.kind==='Savings'?'save':r.kind.toLowerCase(),r.amount,r.date);
+  }
+  for (const r of state.business || []) apply('business',r.kind,r.amount,r.date);
+  for (const r of state.walletEvents || []) apply(r.wallet,r.kind,r.amount,r.date);
+  return s;
+}
+
+function checkWalletEvent_(state,event) {
+  const {wallet,kind,amount,date}=event;
+  if (!['family','business'].includes(wallet) ||
+      !['capital','transfer','save','withdraw','loan','return','borrow','repay','lend','collect'].includes(kind) ||
+      (kind==='capital' && wallet!=='family') || !Number.isSafeInteger(amount) || amount<=0)
+    throw new Error('Periksa jenis, dompet, dan nominal.');
+  const s=walletSnapshot_(state,date);
+  if (kind==='withdraw' && amount>s.saved) throw new Error('Tabungan tidak cukup.');
+  if (kind==='return' && amount>s.owed[wallet]) throw new Error('Melebihi pinjaman antardompet yang tersisa.');
+  if (kind==='repay' && amount>s.debt[wallet]) throw new Error('Melebihi sisa utang.');
+  if (kind==='collect' && amount>s.receivable[wallet]) throw new Error('Melebihi sisa piutang.');
+  if (!['withdraw','borrow','collect'].includes(kind) && amount>s[wallet])
+    throw new Error('Saldo dompet tidak cukup pada tanggal tersebut.');
+}
+// END WALLET DOMAIN
+
+function readWallets_(access) {
+  const spec=TABLES.wallets;
+  const tab=access.sheet.getSheetByName(spec.name);
+  if (!tab) return [];
+  const headers=tab.getRange(1,1,1,spec.headers.length).getValues()[0];
+  if (JSON.stringify(headers)!==JSON.stringify(spec.headers)) throw new Error('Header tabel dompet tidak sesuai. Periksa Sheet.');
+  const seen=new Set();
+  return readTable_(access,'wallets').filter(row=>row.some(v=>v!=='')).map(([id,day,kind,wallet,amount,note])=>{
+    if (!id || seen.has(id) || !Number.isSafeInteger(amount) || amount<=0 || !['family','business'].includes(wallet))
+      throw new Error('Catatan dompet ganda atau tidak lengkap. Periksa Sheet.');
+    seen.add(id);
+    return {id,date:dateString_(day,access.tz),kind,wallet,amount,note:JSON.parse(note)};
+  });
+}
+
+// Called inside saveFor_'s existing role check and script lock. Never rewrite legacy rows.
+function saveWallet_(access,payload) {
+  const {id,date,kind,wallet,amount}=payload;
+  if (typeof id!=='string' || !/^[a-f0-9-]{36}$/i.test(id)) throw new Error('ID catatan tidak valid.');
+  const day=date_(date,access.tz);
+  const note=String(payload.note || '').trim().slice(0,100);
+  const state=readState_(access);
+  const event={id,date,kind,wallet,amount,note};
+  const existing=state.walletEvents.find(row=>row.id===id);
+  if (existing) {
+    if (JSON.stringify(existing)===JSON.stringify(event)) return;
+    throw new Error('ID sudah dipakai. Muat ulang catatan.');
+  }
+  if (!state.businessEnabled || date>state.today) throw new Error('Periksa ruang usaha dan tanggal catatan.');
+  checkWalletEvent_(state,event);
+  // Backdated entries must not consume funds reserved by later wallet operations.
+  const prior={...state,walletEvents:state.walletEvents.filter(e=>e.date<=date).concat(event)};
+  for (const later of state.walletEvents.filter(e=>e.date>date).sort((a,b)=>a.date.localeCompare(b.date))) {
+    checkWalletEvent_(prior,later);
+    prior.walletEvents.push(later);
+  }
+  const tab=getTable_(access,'wallets');
+  tab.getRange(tab.getLastRow()+1,1,1,6).setValues([[id,day,kind,wallet,amount,JSON.stringify(note)]]);
 }
